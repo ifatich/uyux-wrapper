@@ -1,0 +1,357 @@
+/* AOT front cover and field-archive dividers. */
+body.show-scout-cover > :is(.nav, .progress, main) { display: none; }
+#top:focus, #cover:focus { outline: none; }
+
+.scout-cover {
+  --cover-cream: #fff1ce;
+  --cover-gold: #dfbd77;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  padding: clamp(22px, 6vw, 90px);
+  color: var(--cover-cream);
+  background:
+    linear-gradient(108deg, #171b14f5 10%, #24291ed4 62%, #38271dd9),
+    url("assets/aot/season-one-visual.jpg") center 41% / cover;
+}
+.cover-archive {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .93fr);
+  grid-template-areas: "brand visual" "title visual" "actions visual";
+  max-width: 1240px;
+  width: 100%;
+  gap: 20px clamp(24px, 5vw, 82px);
+  padding: clamp(28px, 5.6vw, 83px);
+  border: 1px solid #b38d55;
+  box-shadow: 0 0 0 4px #171712, 0 0 0 5px #8d6f46, 0 27px 88px #100f0abb;
+  background:
+    radial-gradient(ellipse at 73% 50%, #84604343, transparent 50%),
+    repeating-linear-gradient(130deg, #ffffff03 0 1px, transparent 1px 7px),
+    #1b271ee8;
+}
+.cover-archive::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 4;
+  border: 25px solid transparent;
+  border-image: url("assets/aot/antique-frame.svg") 9% 13% / 25px stretch;
+  filter: brightness(0) invert(.8) sepia(.45) saturate(1.6);
+  opacity: .85;
+  pointer-events: none;
+}
+.cover-brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  align-self: start;
+  gap: 10px 18px;
+}
+.cover-brand img { width: clamp(145px, 17vw, 240px); height: auto; filter: brightness(0) invert(1) sepia(.28); }
+.cover-brand span, .cover-kicker, .cover-nameplate span {
+  color: #eed09b;
+  font: 600 11px/1.25 "IBM Plex Mono", monospace;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.cover-brand b { color: #fff4dc; }
+.cover-title { grid-area: title; align-self: end; }
+.cover-kicker { display: flex; align-items: center; gap: 9px; }
+.cover-kicker::before { content: ""; width: 22px; height: 2px; background: #c77b4c; }
+.cover-title h1 {
+  margin: 9px 0 2px;
+  color: #fff0c8;
+  font: 800 clamp(76px, 10.25vw, 152px)/.78 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: -.015em;
+  text-transform: uppercase;
+}
+.cover-title h1 span { color: #f09560; }
+.cover-actions { grid-area: actions; display: grid; justify-items: start; align-content: start; gap: 17px; }
+.cover-nameplate { display: grid; gap: 3px; min-width: 0; border-top: 1px solid #a78a58; padding: 12px 58px 2px 0; }
+.cover-nameplate strong { font: 700 clamp(24px, 3.1vw, 44px)/1.03 "Barlow Condensed", "Arial Narrow", sans-serif; color: #fff2ca; }
+.cover-regiments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 360px); gap: 6px; }
+.cover-regiments div { min-width: 0; display: flex; align-items: center; gap: 4px; padding: 5px; border: 1px solid #d1af6b80; background: #26392d; }
+.cover-regiments div:nth-child(2) { background: #293d4b; }
+.cover-regiments div:nth-child(3) { background: #74382d; }
+.cover-regiments div:nth-child(4) { background: #60422f; }
+.cover-regiments img { flex: none; width: 29px; height: 36px; object-fit: contain; }
+.cover-regiments span { color: #f6e3b1; font: 700 7px/1.2 "IBM Plex Mono", monospace; text-transform: uppercase; }
+.cover-open {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 50px;
+  padding: 12px 16px;
+  color: #2a1c11;
+  background: #f4cf8b;
+  border: 1px solid #f9dfaa;
+  box-shadow: 4px 4px 0 #0f160f;
+  font: 700 20px/1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  transition: background .2s, transform .2s;
+}
+.cover-open:hover { background: #ffe6b6; transform: translateY(-2px); }
+.cover-open:focus-visible { outline: 3px solid #fff0c8; outline-offset: 5px; }
+.cover-open span { font: 600 18px "DM Sans", sans-serif; }
+.cover-visual {
+  grid-area: visual;
+  align-self: center;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: end center;
+  min-height: 370px;
+  height: clamp(390px, 42vw, 550px);
+  border: 3px double #362820;
+  background:
+    linear-gradient(0deg, #2c281eb0, #463a23a1 38%, transparent 81%),
+    radial-gradient(ellipse at 37% 28%, #ffe7a2, #cc8454 75%);
+  box-shadow: 5px 5px 0 #ba9455, 8px 8px 0 #332718;
+}
+.cover-visual::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(#64463377 1px, transparent 1.7px) 0 0 / 6px 6px;
+  mask-image: linear-gradient(#000, #0000);
+}
+.cover-atlas-rings {
+  position: absolute;
+  z-index: -1;
+  width: 87%;
+  aspect-ratio: 1;
+  top: 6%;
+  transform: rotate(-12deg) scaleY(.84);
+  border-radius: 50%;
+  border: 4px double #593d26ab;
+  box-shadow: inset 0 0 0 24px #ffe3ac28, inset 0 0 0 26px #573b2666, inset 0 0 0 52px #ffe3ac28, inset 0 0 0 54px #573b2666;
+}
+.cover-portrait {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 8px 14px #2b1c16af);
+  animation: portrait-arrival .7s cubic-bezier(.18,.65,.27,1) both;
+}
+.cover-crest {
+  position: absolute;
+  width: clamp(44px, 6vw, 87px);
+  height: auto;
+  right: -11px;
+  top: 8px;
+  transform: rotate(10deg);
+  filter: drop-shadow(0 0 3px #fff7cc) drop-shadow(0 0 13px #598ffdce);
+}
+.cover-titan {
+  position: absolute;
+  width: clamp(100px, 14vw, 194px);
+  height: auto;
+  left: -20px;
+  bottom: -18px;
+  transform: rotate(-9deg);
+  filter: drop-shadow(3px 3px 2px #231a14ab);
+  pointer-events: none;
+}
+@keyframes portrait-arrival {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+body[data-theme="aot"] .cover-return {
+  display: inline-block;
+  margin-left: 15px;
+  padding: 10px 2px 4px;
+  border-bottom: 1px solid currentColor;
+  font: 700 13px "DM Sans", sans-serif;
+}
+/* 3840 × 2160 source: WallpaperCat, Attack on Titan (TV Series), image 190964. */
+body[data-theme="aot"] .team {
+  background:
+    linear-gradient(90deg, #14261edb, transparent 76%),
+    linear-gradient(0deg, #1b3129 22%, #243c32eb 57%, #1d30274d),
+    url("assets/aot/survey-corps-wall-maria-4k.webp") center 32% / cover no-repeat,
+    #1b3129;
+  border-top: 4px double #bda168;
+}
+body[data-theme="aot"] .team .section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(205px, .72fr);
+  grid-template-areas: "heading scouts" "aside scouts";
+  gap: 18px 30px;
+  align-items: end;
+}
+body[data-theme="aot"] .team .section-head > div:first-child { grid-area: heading; }
+body[data-theme="aot"] .team .kicker { color: #f1dfb7; }
+body[data-theme="aot"] .team .section-aside {
+  grid-area: aside;
+  color: #f4e5bd;
+}
+.team-scout-panel {
+  grid-area: scouts;
+  align-self: stretch;
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 210px;
+  border: 4px double #e4ba77;
+  transform: rotate(2deg);
+  background:
+    linear-gradient(0deg, #1e2a21ec, transparent 55%),
+    url("assets/aot/survey-corps-wall-maria-4k.webp") center 30% / cover;
+  box-shadow: 6px 6px 0 #101d17;
+}
+.team-scout-panel span {
+  justify-self: end;
+  padding: 4px 10px;
+  margin: 0 8px 8px 16px;
+  background: #1c3228;
+  color: #fff0ce;
+  border: 1px solid #c29b66;
+  font: 700 12px "IBM Plex Mono", monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.team-scout-crest {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 50%;
+  left: -17px;
+  width: clamp(60px, 11vw, 137px);
+  aspect-ratio: 1;
+  background: radial-gradient(#47728d, #22382b 73%);
+  border: 3px double #dfb575;
+  border-radius: 50%;
+  transform: translateY(-43%) rotate(-12deg);
+  box-shadow: 3px 4px 0 #1f251a;
+}
+.team-scout-crest img {
+  width: 54%;
+  height: auto;
+  filter: drop-shadow(0 0 4px #fff8) drop-shadow(0 0 7px #84ccf4);
+}
+body[data-theme="aot"] .personal-intro {
+  background:
+    linear-gradient(103deg, #381d14f2 0%, #713a2ad9 50%, #713626ad),
+    url("assets/aot-hero.png") center 65% / cover;
+  border-block: 4px double #d1ab76;
+}
+body[data-theme="aot"] .personal-row {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, .68fr);
+  align-items: center;
+  gap: clamp(12px, 6vw, 104px);
+}
+body[data-theme="aot"] .personal-photo {
+  max-width: 380px;
+  aspect-ratio: .8;
+  height: auto;
+  margin-inline: auto;
+  overflow: hidden;
+  transform: rotate(3deg);
+  background:
+    radial-gradient(ellipse at 50% 34%, #f6dfaa 6%, transparent 60%),
+    radial-gradient(#66483132 1px, transparent 1.4px) 0 0 / 6px 6px,
+    linear-gradient(150deg, #e7cd93, #836046);
+  box-shadow: 9px 11px 0 #2c1a13bb;
+}
+body[data-theme="aot"] .personal-photo img {
+  position: absolute;
+  inset: 10px 0 0;
+  width: 100%;
+  height: calc(100% - 10px);
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(3px 5px 5px #33221960);
+}
+.profile-archive-seal {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  right: 1%;
+  bottom: 3%;
+  color: #fff0cc;
+  border: 4px double #e0bb7b;
+  padding: 12px 9px;
+  transform: rotate(9deg);
+  background: #2e4133;
+  box-shadow: 4px 5px 0 #281c15;
+  font: 700 9px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+}
+.profile-archive-seal img { width: 38px; filter: sepia(.28) saturate(.72) drop-shadow(1px 2px 1px #131a13a3); }
+body[data-theme="aot"] .personal-role { color: #fff4d8; border-top-color: #ebc1829c; }
+
+@media (max-width: 720px) {
+  .scout-cover { padding: 18px; }
+  .cover-archive {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand" "title" "visual" "actions";
+    gap: 14px;
+    padding: 22px clamp(18px, 6vw, 43px) 25px;
+  }
+  .cover-archive::before { border-image-width: 17px; }
+  .cover-brand { gap: 6px 12px; }
+  .cover-brand img { width: clamp(110px, 36vw, 180px); }
+  .cover-brand span { font-size: 8px; }
+  .cover-title h1 { font-size: clamp(52px, 15vw, 88px); }
+  .cover-visual { height: clamp(220px, 69vw, 377px); min-height: 0; }
+  .cover-titan { width: clamp(70px, 25vw, 120px); left: -8px; bottom: -12px; }
+  .cover-crest { width: clamp(32px, 12vw, 54px); right: 6px; }
+  .cover-actions { gap: 12px; margin-top: 5px; }
+  .cover-regiments { width: 100%; gap: 4px; }
+  .cover-regiments img { width: 23px; height: 29px; }
+  .cover-regiments span { font-size: 6px; }
+  .cover-nameplate { padding-right: 16px; }
+  .cover-open { min-height: 44px; }
+  body[data-theme="aot"] .team .section-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heading" "scouts" "aside"; }
+  body[data-theme="aot"] .team {
+    background-size: auto, auto, auto 535px, auto;
+    background-position: center, center, 60% top, center;
+  }
+  .team-scout-panel { min-height: 156px; margin: 5px 6px; }
+  .team-scout-crest { left: -9px; }
+  body[data-theme="aot"] .personal-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  body[data-theme="aot"] .personal-photo { width: min(82%, 320px); }
+  .profile-archive-seal { right: 3%; bottom: 3%; padding: 7px; font-size: 7px; }
+  .profile-archive-seal img { width: 28px; }
+}
+
+@media (min-width: 721px) and (max-height: 950px) {
+  .scout-cover { padding-block: 18px; }
+  .cover-archive { padding-block: clamp(20px, 3vh, 35px); }
+  .cover-visual { height: min(55vh, 500px); }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .scout-cover { padding: 8px; }
+  .cover-archive { gap: 6px; padding: 13px 18px; }
+  .cover-title h1 { font-size: 46px; }
+  .cover-visual { height: 25vh; min-height: 0; }
+  .cover-actions { gap: 5px; margin-top: 0; }
+  .cover-nameplate { padding-top: 5px; }
+  .cover-nameplate strong { font-size: 23px; }
+  .cover-open { min-height: 38px; padding: 8px 14px; }
+}
+
+/* Only the regiment assigned to the report owner's role appears on the cover. */
+.cover-crest-default { display: none; }
+.cover-crest-role { display: block; }
+.cover-regiments { display: flex; width: auto; max-width: 100%; }
+.cover-regiments div:not([data-selected]) { display: none; }
+.cover-regiments div[data-selected] { gap: 8px; padding: 6px 10px; }
+.cover-regiments div[data-selected] img { width: 27px; height: 34px; }
+.cover-regiments div[data-selected] span { font-size: 8px; }
+.cover-regiments div[data-selected] .cover-role-label {
+  border-left: 1px solid #d1af6b80;
+  padding-left: 9px;
+  color: #ffe5aa;
+  font-size: 9px;
+}
