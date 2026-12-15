@@ -711,7 +711,7 @@ body[data-theme="aot"] #photo-viewer {
     .report-panel, .analysis-card, .gallery-heading,
     .mission, .transmission-heading
   ) { scroll-snap-align: start; scroll-margin-top: 12px; }
-  html:has(dialog[open]) { scroll-snap-type: none; }
+  html.dialog-open { scroll-snap-type: none; }
 }
 
 /* The cover portrait stands in front of a separate Wall Maria backdrop. */
@@ -761,11 +761,34 @@ body[data-theme="aot"] .journey .section-head::after {
   pointer-events: none;
 }
 body[data-theme="aot"] .mission-top {
-  background: url("assets/aot/training-corps.png") 82% 50% / auto 32px no-repeat;
+  align-items: center;
+  background: none;
 }
-body[data-theme="aot"] .mission:nth-child(2) .mission-top { background-image: url("assets/aot/military-police.png"); }
-body[data-theme="aot"] .mission:nth-child(3) .mission-top { background-image: url("assets/aot/garrison.png"); }
+body[data-theme="aot"] .mission-top::after {
+  content: "";
+  order: 1;
+  flex: 0 0 28px;
+  height: 32px;
+  margin-left: auto;
+  margin-right: 12px;
+  background: url("assets/aot/training-corps.png") center / contain no-repeat;
+  pointer-events: none;
+}
+body[data-theme="aot"] .mission-top span:first-child { order: 0; }
+body[data-theme="aot"] .mission-top span:last-child { order: 2; flex: none; }
+body[data-theme="aot"] .mission:nth-child(2) .mission-top::after { background-image: url("assets/aot/military-police.png"); }
+body[data-theme="aot"] .mission:nth-child(3) .mission-top::after { background-image: url("assets/aot/garrison.png"); }
 body[data-theme="aot"] .message-item:nth-child(4n + 2)::after { background-image: url("assets/aot/garrison.png"); }
 body[data-theme="aot"] .message-item:nth-child(4n + 3)::after { background-image: url("assets/aot/military-police.png"); }
 body[data-theme="aot"] .message-item:nth-child(4n + 4)::after { background-image: url("assets/aot/training-corps.png"); }
 body[data-theme="aot"] .message-item::after { filter: drop-shadow(1px 1px 1px #4a3a2d70); }
+
+/* Keep the three mission cards aligned at desktop widths without stretching one card. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  body[data-theme="aot"] .journey .mission-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.5vw, 24px); align-items: stretch; }
+  body[data-theme="aot"] .journey .mission { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.2vw, 34px); }
+  body[data-theme="aot"] .journey .mission:first-child { grid-row: auto; justify-content: flex-start; }
+  body[data-theme="aot"] .journey .mission h3,
+  body[data-theme="aot"] .journey .mission:first-child h3 { font-size: clamp(25px, 2.55vw, 40px); line-height: .95; min-height: 1.9em; }
+  body[data-theme="aot"] .journey .mission p { margin-bottom: 0; }
+}

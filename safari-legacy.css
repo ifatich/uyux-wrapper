@@ -1,0 +1,51 @@
+/* Container-unit fallbacks for Safari versions before container queries. */
+html.legacy-container .story-frame-top span,
+html.legacy-container .story-overline,
+html.legacy-container .story-footer { font: 700 var(--cw-2-2, 2.2vw)/1.3 "IBM Plex Mono", monospace; }
+html.legacy-container .story-heading { font: 900 var(--cw-11-5, 11.5vw)/.91 "Barlow Condensed", sans-serif; }
+html.legacy-container .story-body { font: 500 var(--cw-3-4, 3.4vw)/1.5 "DM Sans", sans-serif; }
+html.legacy-container .story-cover .story-heading { font-size: var(--cw-13, 13vw); }
+html.legacy-container .story-cover-name { font: 700 var(--cw-5, 5vw) "Barlow Condensed", sans-serif; }
+html.legacy-container .story-score strong { font: 900 var(--cw-22, 22vw)/.9 "Barlow Condensed", sans-serif; }
+html.legacy-container .story-score span { font: 600 var(--cw-3, 3vw) "IBM Plex Mono", monospace; }
+html.legacy-container .story-stats { gap: var(--ch-1, 1vh); }
+html.legacy-container .story-stat { font: 600 var(--cw-3-1, 3.1vw) "DM Sans", sans-serif; }
+html.legacy-container .story-stat strong { font: 800 var(--cw-5-5, 5.5vw) "Barlow Condensed", sans-serif; }
+html.legacy-container .story-message-list, html.legacy-container .story-gallery,
+html.legacy-container .story-info { gap: var(--ch-1-5, 1.5vh); }
+html.legacy-container .story-message { font: 500 var(--cw-3-6, 3.6vw)/1.55 "DM Sans", sans-serif; }
+html.legacy-container .story-message small { font: 700 var(--cw-2-2, 2.2vw) "IBM Plex Mono", monospace; }
+html.legacy-container .story-gallery img { height: var(--ch-19, 19vh); }
+html.legacy-container .story-gallery figure:first-child img { height: var(--ch-24, 24vh); }
+html.legacy-container .story-gallery figcaption { font: 700 var(--cw-2-5, 2.5vw)/1.3 "DM Sans", sans-serif; }
+html.legacy-container .story-info-item b { font: 800 var(--cw-4, 4vw) "Barlow Condensed", sans-serif; }
+html.legacy-container .story-info-item span { font: 500 var(--cw-3-1, 3.1vw)/1.5 "DM Sans", sans-serif; }
+html.legacy-container .story-routes { gap: var(--ch-1-6, 1.6vh); }
+html.legacy-container .story-route strong { width: var(--cw-11, 11vw); height: var(--cw-11, 11vw); font: 800 var(--cw-4, 4vw) "Barlow Condensed", sans-serif; }
+html.legacy-container .story-route b { font: 800 var(--cw-5-5, 5.5vw) "Barlow Condensed", sans-serif; }
+html.legacy-container .story-route small { font: 600 var(--cw-2-8, 2.8vw)/1.3 "DM Sans", sans-serif; }
+html.legacy-container .story-salute { font: 800 var(--cw-4, 4vw) "Barlow Condensed", sans-serif; }
+html.legacy-container .story-farewell { font: 700 var(--cw-2-2, 2.2vw) "IBM Plex Mono", monospace; }
+@media (max-width: 700px), (orientation: portrait) {
+  html.legacy-container #mobile-report .mobile-expedition-seal { width: var(--cw-21, 21vw); height: var(--cw-21, 21vw); }
+  html.legacy-container #mobile-report .mobile-expedition-seal span { font: 700 var(--cw-1-8, 1.8vw)/1 "IBM Plex Mono", monospace; }
+  html.legacy-container #mobile-report [data-kind="hero"] .mobile-hero-art::after { font: 800 var(--cw-2-4, 2.4vw) "IBM Plex Mono", monospace; }
+  html.legacy-container #mobile-report [data-kind="map"] .story-routes { gap: var(--ch-2, 2vh); }
+  html.legacy-container #mobile-report [data-kind="briefing"] .story-heading { text-decoration-thickness: var(--cw-0-6, .6vw); text-underline-offset: var(--cw-1-5, 1.5vw); }
+  html.legacy-container #mobile-report [data-kind="stats"] .story-score { border-left-width: var(--cw-1-5, 1.5vw); }
+  html.legacy-container #mobile-report [data-kind="stats"] .story-score span { font-size: var(--cw-2-6, 2.6vw); }
+  html.legacy-container #mobile-report [data-kind="mission"] .story-info { gap: var(--ch-1-2, 1.2vh); }
+  html.legacy-container #mobile-report [data-kind="mission"] .story-info-item { border-left-width: var(--cw-1-2, 1.2vw); }
+}
+/* Fallback when the browser has no native dialog element. */
+dialog:not([open]) { display: none; }
+html.legacy-dialog-open { overflow: hidden; }
+html.legacy-dialog-open::after { content: ''; position: fixed; inset: 0; background: rgba(7,17,12,.88); z-index: 9998; }
+html.legacy-dialog-open dialog[open] { display: block; position: fixed; z-index: 9999; }
+@supports not (inset: 0) {
+  html.legacy-dialog-open::after { top: 0; right: 0; bottom: 0; left: 0; }
+  html.legacy-dialog-open dialog[open] { top: 0; right: 0; bottom: 0; left: 0; margin: auto; }
+  .cover-archive::before { top: 6px; right: 6px; bottom: 6px; left: 6px; }
+  .mobile-report-screen .story-frame::after { top: 1.5%; right: 1.5%; bottom: 1.5%; left: 1.5%; }
+  #mobile-report .story-hero .mobile-hero-art .story-image { top: 0; right: 0; bottom: 0; left: 0; }
+}

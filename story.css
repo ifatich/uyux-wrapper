@@ -1,71 +1,4 @@
-/* Instagram Story preview uses a fixed 9:16 canvas and snaps between frames. */
-.story-launch {
-  cursor: pointer;
-  font: 700 13px "DM Sans", sans-serif;
-}
-.cover-story {
-  border: 1px solid #c5a16b;
-  background: transparent;
-  color: #fff0cc;
-  padding: 11px 14px;
-}
-.cover-story:hover { background: #ffffff14; }
-.hero-story {
-  margin: 8px 0 0 15px;
-  padding: 10px 2px 4px;
-  border: 0;
-  border-bottom: 1px solid currentColor;
-  color: inherit;
-  background: transparent;
-}
-#story-viewer {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  padding: 12px 16px;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  border: 0;
-  outline: 0;
-  background: #111c15f5;
-  color: #fff3d5;
-}
-#story-viewer[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-#story-viewer::backdrop { background: #08100d; }
-.story-toolbar, .story-controls {
-  width: min(100%, 520px);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.story-toolbar strong { display: block; font: 700 16px "DM Sans",sans-serif; }
-.story-toolbar span { display: block; font: 400 11px "DM Sans",sans-serif; color: #cfddc9; margin-top: 3px; }
-.story-toolbar button, .story-controls button {
-  border: 1px solid #b6c7a8;
-  background: #273e30;
-  color: #fff4d5;
-  font: 700 12px "DM Sans",sans-serif;
-  min-height: 38px;
-  padding: 6px 11px;
-  cursor: pointer;
-}
-.story-controls button:disabled { opacity: .4; cursor: default; }
-.story-controls span { font: 700 12px "IBM Plex Mono",monospace; white-space: nowrap; }
-.story-viewport {
-  --story-height: min(calc(100dvh - 155px), calc((100vw - 32px) * 16 / 9), 800px);
-  width: calc(var(--story-height) * 9 / 16);
-  height: var(--story-height);
-  flex: 0 0 var(--story-height);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
-  background: #e9d7ae;
-}
-.story-viewport::-webkit-scrollbar { display: none; }
+/* Mobile report pages and their screenshot-friendly frame styles. */
 .story-frame {
   container-type: size;
   width: 100%;
@@ -143,11 +76,6 @@
 .story-salute { margin: 2% 0; padding: 3%; border: 1px solid #b79460; color: #fff1d0; background: #294132; font: 800 4cqw 'Barlow Condensed',sans-serif; text-transform: uppercase; cursor: pointer; }
 .story-farewell { margin: 2% 0 4%; font: 700 2.2cqw 'IBM Plex Mono',monospace; }
 @media (max-width: 390px) {
-  .cover-story { font-size: 12px; padding: 9px 12px; }
-  .story-toolbar span { font-size: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .story-viewport { scroll-behavior: auto; }
 }
 .story-member .story-image { flex: 1; object-fit: contain; object-position: center bottom; border: 0; }
 .story-info + .story-image { margin-top: 5%; flex: 1; }
@@ -159,12 +87,13 @@
   body[data-theme="aot"]:not(.show-scout-cover) > main { display: none; }
   body[data-theme="aot"]:not(.show-scout-cover) > #mobile-report { display: block; }
   body[data-theme="aot"]:not(.show-scout-cover) > .progress { display: none; }
-  html:has(body[data-theme="aot"]:not(.show-scout-cover)) {
+  html.report-open {
     scroll-snap-type: y mandatory;
     scroll-padding: 0;
   }
-  html:has(dialog[open]) { scroll-snap-type: none !important; }
+  html.dialog-open { scroll-snap-type: none !important; }
   .mobile-report-screen {
+    height: 100vh;
     height: 100svh;
     height: 100dvh;
     width: 100%;
@@ -219,7 +148,7 @@
 }
 @media (min-width: 701px), (orientation: landscape) {
   .mobile-report-screen { justify-content: flex-end; padding: 3vh 7vw; }
-  .mobile-report-screen .story-frame { height: 94vh; width: calc(94vh * 9 / 16); flex: none; box-shadow: 12px 14px 0 #101b13aa, 0 0 0 2px #b99a68; }
+  .mobile-report-screen .story-frame { height: 94vh; width: 52.875vh; width: calc(94vh * 9 / 16); flex: none; box-shadow: 12px 14px 0 #101b13aa, 0 0 0 2px #b99a68; }
   .report-screen-art {
     display: flex;
     flex: 1;
@@ -239,8 +168,10 @@
   .report-screen-art span, .report-screen-art small { font: 700 11px/1.5 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; }
   .report-screen-art strong { display: block; max-width: 650px; margin: 24px 0; font: 900 clamp(55px, 7vw, 120px)/.85 'Barlow Condensed', sans-serif; text-transform: uppercase; }
 }
-@media (max-width: 700px) and (orientation: portrait) {
-  .mobile-report-screen .story-frame { width: 100%; }
+@media (orientation: portrait) {
+  .mobile-report-screen { padding: 0; justify-content: center; }
+  .mobile-report-screen .story-frame { width: 56.25vh; max-width: 100%; height: 100%; }
+  .report-screen-art { display: none; }
 }
 
 /* Desktop uses a landscape dossier composition, with the illustration and
@@ -282,9 +213,9 @@
 @media (min-width: 701px) and (orientation: landscape) {
   body[data-theme="aot"]:not(.show-scout-cover) > main { display: block; }
   body[data-theme="aot"]:not(.show-scout-cover) > #mobile-report { display: none; }
-  html:has(body[data-theme="aot"]:not(.show-scout-cover)) { scroll-snap-type: y mandatory; scroll-padding: 0; }
-  body[data-theme="aot"] main > :is(section, nav) { min-height: 100svh; scroll-snap-align: start; }
-  body[data-theme="aot"] .hero { height: 100svh; max-height: none; }
+  html.report-open { scroll-snap-type: y mandatory; scroll-padding: 0; }
+  body[data-theme="aot"] main > :is(section, nav) { min-height: 100vh; min-height: 100svh; scroll-snap-align: start; }
+  body[data-theme="aot"] .hero { height: 100vh; height: 100svh; max-height: none; }
   body[data-theme="aot"] .section { padding-block: clamp(36px, 5vh, 75px); }
   body[data-theme="aot"] .section { display: flex; flex-direction: column; justify-content: center; }
   body[data-theme="aot"] .expedition-map { display: grid; align-content: center; }
@@ -299,8 +230,8 @@
 
 /* Balance short message pages between their header and footer on phones. */
 @media (max-width: 700px), (orientation: portrait) {
-  .mobile-report-screen .story-frame-inner:has(> .story-message-list) > .story-heading { margin-top: auto; }
-  .mobile-report-screen .story-frame-inner:has(> .story-message-list) > .story-footer { margin-top: auto; }
+  .mobile-report-screen[data-kind="messages"] .story-frame-inner > .story-heading { margin-top: auto; }
+  .mobile-report-screen[data-kind="messages"] .story-frame-inner > .story-footer { margin-top: auto; }
 }
 
 .story-hero-portrait { position: absolute; z-index: 2; right: 9%; bottom: 9%; width: 65%; height: 56%; object-fit: contain; object-position: right bottom; pointer-events: none; filter: drop-shadow(3px 4px 3px #23302388); }
@@ -311,7 +242,7 @@
 .story-message[data-regiment="training"]::after { background-image: url('assets/aot/training-corps.png'); }
 
 /* Mobile report art direction: each chapter has a distinct field-file palette. */
-@media (max-width: 700px) {
+@media (max-width: 700px), (orientation: portrait) {
   #mobile-report .mobile-report-screen {
     --mobile-paper: #e7d3a8;
     --mobile-ink: #253126;
@@ -333,6 +264,7 @@
   #mobile-report .mobile-report-screen[data-kind="ending"] { --mobile-paper: #233a2e; --mobile-ink: #fff2d8; --mobile-accent: #ffdc9d; --mobile-rule: #cfbf91; }
   #mobile-report .mobile-report-screen .story-frame:not(.story-cover) {
     color: var(--mobile-ink);
+    background: var(--mobile-paper);
     background: linear-gradient(155deg, color-mix(in srgb, var(--mobile-paper) 90%, transparent), var(--mobile-paper)), url('assets/aot/wall-city-landscape.png') center / cover;
   }
   #mobile-report .mobile-report-screen .story-frame:not(.story-cover) .story-frame-top,
@@ -353,7 +285,7 @@
 }
 
 /* Mobile-only expedition details and motion. All content stays in normal flow. */
-@media (max-width: 700px) {
+@media (max-width: 700px), (orientation: portrait) {
   #mobile-report .mobile-expedition-seal {
     position: absolute;
     right: 8%; bottom: 10%;

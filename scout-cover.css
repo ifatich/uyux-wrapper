@@ -1,10 +1,11 @@
 /* AOT front cover and field-archive dividers. */
-body.show-scout-cover > :is(.nav, .progress, main) { display: none; }
+body.show-scout-cover > .nav, body.show-scout-cover > .progress, body.show-scout-cover > main { display: none; }
 #top:focus, #cover:focus { outline: none; }
 
 .scout-cover {
   --cover-cream: #fff1ce;
   --cover-gold: #dfbd77;
+  min-height: 100vh;
   min-height: 100svh;
   display: grid;
   place-items: center;
@@ -354,4 +355,19 @@ body[data-theme="aot"] .personal-role { color: #fff4d8; border-top-color: #ebc18
   padding-left: 9px;
   color: #ffe5aa;
   font-size: 9px;
+}
+
+/* Decorative artwork must never intercept cover controls on compact screens. */
+.cover-visual { pointer-events: none; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .scout-cover { padding: 10px; }
+  .cover-archive { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'brand visual' 'title visual' 'actions visual'; gap: 6px 20px; padding: 12px 22px; }
+  .cover-brand img { width: 130px; }
+  .cover-brand span { font-size: 8px; }
+  .cover-title h1 { font-size: clamp(42px, 11vh, 70px); margin: 3px 0; }
+  .cover-visual { height: min(56vh, 250px); min-height: 0; }
+  .cover-actions { gap: 5px; margin-top: 0; }
+  .cover-nameplate { padding: 4px 0 0; }
+  .cover-nameplate strong { font-size: 22px; }
+  .cover-open { min-height: 34px; padding: 7px 12px; }
 }

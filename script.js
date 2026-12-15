@@ -132,6 +132,32 @@ for (const [kind, labels] of Object.entries(galleries)) {
 }
 const photoViewer=document.getElementById('photo-viewer');
 const photoImage=document.getElementById('photo-image');
+function openDialog(dialog) {
+  document.documentElement.classList.add('dialog-open');
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    document.documentElement.classList.add('legacy-dialog-open');
+    dialog.setAttribute('open', '');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+  }
+}
+function closeDialog(dialog) {
+  if (typeof dialog.close === 'function') dialog.close();
+  else {
+    dialog.removeAttribute('open');
+    dialog.dispatchEvent(new Event('close'));
+  }
+}
+[photoViewer].forEach(dialog => {
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('dialog-open', 'legacy-dialog-open');
+  });
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.documentElement.classList.contains('legacy-dialog-open')) closeDialog(photoViewer);
+});
 let currentGallery='team', currentPhoto=0;
 let photoScrollPosition = 0;
 let photoTrigger = null;
@@ -149,16 +175,16 @@ function openPhoto(kind, index) {
   photoScrollPosition = window.scrollY;
   photoTrigger = document.activeElement;
   updatePhoto();
-  photoViewer.showModal();
+  openDialog(photoViewer);
 }
 photoViewer.addEventListener('close', () => {
   window.scrollTo({ top: photoScrollPosition, behavior: 'instant' });
   if (photoTrigger instanceof HTMLElement) photoTrigger.focus({ preventScroll: true });
 });
-document.getElementById('close-photo').addEventListener('click',()=>photoViewer.close());
+document.getElementById('close-photo').addEventListener('click',()=>closeDialog(photoViewer));
 document.getElementById('prev-photo').addEventListener('click',()=>{if(currentPhoto>0){currentPhoto--;updatePhoto();}});
 document.getElementById('next-photo').addEventListener('click',()=>{if(currentPhoto<galleries[currentGallery].length-1){currentPhoto++;updatePhoto();}});
-photoViewer.addEventListener('click',event=>{if(event.target===photoViewer)photoViewer.close();});
+photoViewer.addEventListener('click',event=>{if(event.target===photoViewer)closeDialog(photoViewer);});
 
 const expeditionExtras = document.querySelectorAll('.expedition-map, .expedition-sticker, .expedition-panel-note, .personal-crest, .profile-archive-seal, .team-scout-panel, .cover-return, .scout-salute');
 const expeditionCopy = [
@@ -221,6 +247,7 @@ function syncCover(moveFocus = false) {
   const wasCover = !reportCover.hidden;
   reportCover.hidden = !showCover;
   document.body.classList.toggle('show-scout-cover', showCover);
+  document.documentElement.classList.toggle('report-open', !showCover);
 
   if (moveFocus && wasCover !== showCover) {
     const destination = showCover ? reportCover : (matchMedia('(min-width: 701px) and (orientation: landscape)').matches ? document.getElementById('top') : document.getElementById('mobile-report'));
@@ -266,16 +293,8 @@ saluteButton.addEventListener('click', () => {
   salute.querySelector('[role="status"]').textContent = saluted ? '' : 'Sampai jumpa di ekspedisi berikutnya, Arka!';
 });
 
-// A separate 9:16 reader keeps the website's long sections intact while offering
-// one stable screenshot frame for each part of the report.
-const storyViewer = document.getElementById('story-viewer');
-const storyViewport = storyViewer.querySelector('.story-viewport');
-const storyCounter = document.getElementById('story-count');
-const storyPrevious = document.getElementById('story-prev');
-const storyNext = document.getElementById('story-next');
-let storyIndex = 0;
-let storyReturnPosition = 0;
-let storyTrigger = null;
+// Build mobile report frames from the same content used by desktop.
+const mobileFrameSource = document.createDocumentFragment();
 let storyPages = [];
 
 function addStory(title, section) {
@@ -302,7 +321,7 @@ function addStory(title, section) {
   footer.innerHTML = '<span>Survey Corps · 2025</span><span></span>';
   inner.append(top, heading, footer);
   frame.append(inner);
-  storyViewport.append(frame);
+  mobileFrameSource.append(frame);
   storyPages.push(frame);
   return { frame, inner, footer };
 }
@@ -529,50 +548,6 @@ function buildStory() {
   });
 }
 
-function setStoryIndex(index, scroll = true) {
-  storyIndex = Math.max(0, Math.min(index, storyPages.length - 1));
-  storyCounter.textContent = `${storyIndex + 1} / ${storyPages.length}`;
-  storyPrevious.disabled = storyIndex === 0;
-  storyNext.disabled = storyIndex === storyPages.length - 1;
-  if (scroll) {
-    storyViewport.scrollTo({
-      top: storyPages[storyIndex].offsetTop - storyPages[0].offsetTop,
-      behavior: reduced.matches ? 'instant' : 'smooth'
-    });
-  }
-}
-document.querySelectorAll('.story-launch').forEach(button => {
-  button.addEventListener('click', () => {
-    storyReturnPosition = window.scrollY;
-    storyTrigger = button;
-    buildStory();
-    storyViewer.showModal();
-    setStoryIndex(0, false);
-    storyViewport.scrollTo({ top: 0, behavior: 'instant' });
-    document.getElementById('story-close').focus({ preventScroll: true });
-  });
-});
-storyPrevious.addEventListener('click', () => setStoryIndex(storyIndex - 1));
-storyNext.addEventListener('click', () => setStoryIndex(storyIndex + 1));
-storyViewport.addEventListener('scroll', () => {
-  const index = Math.round(storyViewport.scrollTop / storyViewport.clientHeight);
-  if (index !== storyIndex) setStoryIndex(index, false);
-}, { passive: true });
-storyViewer.addEventListener('keydown', event => {
-  if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-    event.preventDefault();
-    setStoryIndex(storyIndex + 1);
-  } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-    event.preventDefault();
-    setStoryIndex(storyIndex - 1);
-  }
-});
-document.getElementById('story-close').addEventListener('click', () => storyViewer.close());
-storyViewer.addEventListener('close', () => {
-  window.scrollTo({ top: storyReturnPosition, behavior: 'instant' });
-  if (storyTrigger) storyTrigger.focus({ preventScroll: true });
-});
-
 // Reuse the same complete, paginated report for full-screen phone reading.
 buildStory();
 const mobileReport = document.getElementById('mobile-report');
@@ -592,7 +567,8 @@ storyPages.forEach((page, index) => {
     art.append(landscape, portrait);
   }
   const regiments = { survey: 'wings-of-freedom.webp', garrison: 'garrison.png', police: 'military-police.png', training: 'training-corps.png' };
-  const regiment = copy.querySelector('.story-message')?.dataset.regiment ||
+  const firstStoryMessage = copy.querySelector('.story-message');
+  const regiment = (firstStoryMessage && firstStoryMessage.dataset.regiment) ||
     (screen.dataset.kind === 'map' || screen.dataset.kind === 'briefing' ? 'training' :
      screen.dataset.kind === 'profile' || screen.dataset.chapter === 'sina' ? 'police' :
      screen.dataset.chapter === 'rose' ? 'garrison' : 'survey');
@@ -631,6 +607,28 @@ const mobileMotion = new IntersectionObserver(entries => {
   entries.forEach(entry => entry.target.classList.toggle('mobile-in-view', entry.isIntersecting));
 }, { threshold: 0.55 });
 mobileReport.querySelectorAll('.mobile-report-screen').forEach(screen => mobileMotion.observe(screen));
+// Safari before container query units: compute equivalent sizes from each frame.
+if (!window.CSS || !CSS.supports('width', '1cqw')) {
+  document.documentElement.classList.add('legacy-container');
+  const widthUnits = [0.6, 1.2, 1.5, 1.8, 2.2, 2.4, 2.5, 2.6, 2.8, 3, 3.1, 3.4, 3.6, 4, 5, 5.5, 6, 11, 11.5, 13, 21, 22];
+  const heightUnits = [1, 1.2, 1.5, 1.6, 2, 19, 24];
+  const frames = Array.from(mobileReport.querySelectorAll('.story-frame'));
+  function updateLegacyFrame(frame) {
+    const width = frame.clientWidth;
+    const height = frame.clientHeight;
+    if (!width || !height) return;
+    widthUnits.forEach(value => frame.style.setProperty(`--cw-${String(value).replace('.', '-')}`, `${width * value / 100}px`));
+    heightUnits.forEach(value => frame.style.setProperty(`--ch-${String(value).replace('.', '-')}`, `${height * value / 100}px`));
+  }
+  function updateLegacyFrames() { frames.forEach(updateLegacyFrame); }
+  if ('ResizeObserver' in window) {
+    const legacyObserver = new ResizeObserver(entries => entries.forEach(entry => updateLegacyFrame(entry.target)));
+    frames.forEach(frame => legacyObserver.observe(frame));
+  }
+  window.addEventListener('resize', updateLegacyFrames);
+  window.addEventListener('hashchange', () => requestAnimationFrame(updateLegacyFrames));
+  requestAnimationFrame(updateLegacyFrames);
+}
 function openMobileGallery(event) {
   const figure = event.target.closest('figure[data-gallery]');
   if (!figure) return;
@@ -652,10 +650,7 @@ document.addEventListener('click', event => {
   const button = event.target.closest('.story-route');
   if (!button) return;
   const route = button.dataset.route;
-  if (button.closest('#story-viewer')) {
-    const index = storyPages.findIndex(page => page.dataset.routeTarget === route);
-    if (index >= 0) setStoryIndex(index);
-  } else if (button.closest('#mobile-report')) {
+  if (button.closest('#mobile-report')) {
     const target = mobileReport.querySelector(`[data-route-target="${route}"]`);
     if (target) target.closest('.mobile-report-screen').scrollIntoView({ behavior: 'instant', block: 'start' });
   }
