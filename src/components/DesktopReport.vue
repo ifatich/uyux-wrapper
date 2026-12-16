@@ -103,38 +103,58 @@ function renderMessages(report) {
   const root = document.querySelector('#feedback-messages')
   if (!root) return
   root.replaceChildren()
-  const allGroups = [
-    ...(report.team?.sections || []).filter(section => section.kind === 'responses' && section.items?.length).map(section => ({ section, audience: 'Pesan untuk pasukan' })),
-    ...(report.personal?.sections || []).filter(section => section.kind === 'responses' && section.items?.length).map(section => ({ section, audience: 'Catatan untukmu' }))
+  const collections = [
+    { id: 'team', wall: 'WALL MARIA', title: 'PESAN UNTUK TIM', description: 'Masukan bersama yang dihimpun dari evaluasi pasukan.', sections: report.team?.sections || [] },
+    { id: 'personal', wall: 'WALL SINA', title: 'PESAN PERSONAL UNTUKMU', description: `Apresiasi dan saran yang ditujukan khusus untuk ${report.profile?.displayName || 'anggota ini'}.`, sections: report.personal?.sections || [] }
   ]
-  allGroups.forEach(({ section, audience }, index) => {
+  collections.forEach(collection => {
+    const sections = collection.sections.filter(section => section.kind === 'responses' && section.items?.length)
+    if (!sections.length) return
     const group = document.createElement('section')
-    group.className = 'transmission reveal in-view'
-    const heading = document.createElement('div')
-    heading.className = 'transmission-heading'
+    group.className = `transmission-collection transmission-collection--${collection.id} reveal in-view`
+    const header = document.createElement('header')
+    header.className = 'transmission-collection-heading'
     const kicker = document.createElement('span')
     kicker.className = 'micro'
-    kicker.textContent = `TRANSMISSION / ${String(index + 1).padStart(2, '0')} — ${audience}`
+    kicker.textContent = `${collection.wall} / TRANSMISSION ARCHIVE`
     const title = document.createElement('h3')
-    title.textContent = section.title
-    const count = document.createElement('span')
-    count.className = 'message-count'
-    count.textContent = `${section.items.length} PESAN`
-    heading.append(kicker, title, count)
-    const grid = document.createElement('div')
-    grid.className = 'message-grid'
-    section.items.forEach((item, itemIndex) => {
-      const card = document.createElement('article')
-      card.className = 'message-item reveal in-view'
-      const byline = document.createElement('span')
-      byline.className = 'message-item-top'
-      byline.textContent = `✳ ANONYMOUS · ${String(itemIndex + 1).padStart(2, '0')} / ${String(section.items.length).padStart(2, '0')}`
-      const message = document.createElement('p')
-      message.textContent = item.text
-      card.append(byline, message)
-      grid.append(card)
+    title.textContent = collection.title
+    const description = document.createElement('p')
+    description.textContent = collection.description
+    header.append(kicker, title, description)
+    const stack = document.createElement('div')
+    stack.className = 'transmission-stack'
+    sections.forEach((section, sectionIndex) => {
+      const transmission = document.createElement('section')
+      transmission.className = 'transmission reveal in-view'
+      const heading = document.createElement('div')
+      heading.className = 'transmission-heading'
+      const label = document.createElement('span')
+      label.className = 'micro'
+      label.textContent = `QUESTION / ${String(sectionIndex + 1).padStart(2, '0')}`
+      const question = document.createElement('h3')
+      question.textContent = section.title
+      const count = document.createElement('span')
+      count.className = 'message-count'
+      count.textContent = `${section.items.length} PESAN`
+      heading.append(label, question, count)
+      const grid = document.createElement('div')
+      grid.className = 'message-grid'
+      section.items.forEach((item, itemIndex) => {
+        const card = document.createElement('article')
+        card.className = 'message-item reveal in-view'
+        const byline = document.createElement('span')
+        byline.className = 'message-item-top'
+        byline.textContent = `✳ ANONYMOUS · ${String(itemIndex + 1).padStart(2, '0')} / ${String(section.items.length).padStart(2, '0')}`
+        const message = document.createElement('p')
+        message.textContent = item.text
+        card.append(byline, message)
+        grid.append(card)
+      })
+      transmission.append(heading, grid)
+      stack.append(transmission)
     })
-    group.append(heading, grid)
+    group.append(header, stack)
     root.append(group)
   })
 }
