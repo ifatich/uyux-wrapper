@@ -6,3 +6,10 @@ assets/aot/cover-scout.webp
 assets/aot/cloister-black.ttf
 assets/aot/colossal-patch.jpg
 assets/scout-wings.svg
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+!.env.example
+firebase-debug.log

@@ -348,3 +348,466 @@
 @keyframes mobile-seal-drift { 0%, 100% { transform: rotate(-13deg); } 50% { transform: rotate(-8deg); } }
 @keyframes mobile-emblem-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
 @keyframes mobile-map-scan { 0%, 100% { background-position: 48% 48%; } 50% { background-position: 52% 50%; } }
+
+/* Chapter navigation stays inside each mobile frame for screenshots. */
+#mobile-report .mobile-map-link {
+  appearance: none;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  min-height: 30px;
+  min-width: 52px;
+  padding: 5px 7px;
+  font: 700 10px/1 'IBM Plex Mono', monospace;
+  cursor: pointer;
+}
+#mobile-report .mobile-map-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#mobile-report .story-footer { align-items: center; gap: 5px; }
+#mobile-report .story-message { overflow-wrap: break-word; word-break: break-word; }
+
+/* A profile's role changes the identity accents without replacing chapter emblems. */
+body[data-report-role="engineer"] { --role-light: #ffd58d; --role-dark: #263f36; --role-profile: #a14b38; }
+body[data-report-role="designer"] { --role-light: #c2dbaa; --role-dark: #304b36; --role-profile: #405c42; }
+body[data-report-role="researcher"] { --role-light: #f2c0a7; --role-dark: #71382e; --role-profile: #923f37; }
+body[data-report-role="illustrator"] { --role-light: #e7cc9d; --role-dark: #5d4634; --role-profile: #78543b; }
+body[data-report-role] .cover-open { background: var(--role-light); }
+body[data-report-role] .scout-insignia { background: var(--role-dark); }
+body[data-report-role] .scout-insignia span { white-space: pre-line; }
+body[data-report-role] .hero-bottom { border-left: 6px solid var(--role-dark); }
+body[data-report-role] .personal-role { border-color: var(--role-light); }
+@media (max-width: 700px), (orientation: portrait) {
+  body[data-report-role] #mobile-report .mobile-report-screen[data-kind="profile"] { --mobile-paper: var(--role-profile); }
+}
+
+/* Phone art direction: richer chapter scenes and punchier field-file details.
+   These rules only touch the portrait report renderer; desktop stays as-is. */
+@media (max-width: 700px), (orientation: portrait) {
+  #mobile-report .mobile-report-screen {
+    isolation: isolate;
+    background: #20372b;
+  }
+  #mobile-report .mobile-report-screen::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 6% 14%, #e7c88150 0 1px, transparent 2px) 0 0 / 13px 13px,
+      radial-gradient(ellipse at 94% 82%, #a8493650 0 1px, transparent 2px) 0 0 / 17px 17px,
+      linear-gradient(140deg, #53644b, #17281f 70%);
+  }
+  #mobile-report .mobile-report-screen[data-kind="hero"]::before { background: linear-gradient(135deg, #b97d38, #453523 72%); }
+  #mobile-report .mobile-report-screen[data-kind="map"]::before { background: linear-gradient(135deg, #84905e, #2b4938 72%); }
+  #mobile-report .mobile-report-screen[data-kind="stats"][data-chapter="maria"]::before { background: linear-gradient(135deg, #6a7651, #1e352a 72%); }
+  #mobile-report .mobile-report-screen[data-kind="stats"][data-chapter="rose"]::before { background: linear-gradient(135deg, #a45a3d, #38271f 72%); }
+  #mobile-report .mobile-report-screen[data-kind="gallery"]::before { background: linear-gradient(135deg, #a07b45, #374331 72%); }
+  #mobile-report .mobile-report-screen[data-kind="profile"]::before { background: linear-gradient(135deg, #b15a42, #3b2b23 72%); }
+  #mobile-report .mobile-report-screen[data-kind="mission"]::before { background: linear-gradient(135deg, #c18b4d, #384333 72%); }
+  #mobile-report .mobile-report-screen[data-kind="messages"][data-regiment="garrison"]::before { background: linear-gradient(135deg, #a64b3d, #392822 72%); }
+  #mobile-report .mobile-report-screen[data-kind="messages"][data-regiment="police"]::before { background: linear-gradient(135deg, #51674a, #202d27 72%); }
+  #mobile-report .mobile-report-screen[data-kind="messages"][data-regiment="training"]::before { background: linear-gradient(135deg, #836044, #352b21 72%); }
+  #mobile-report .mobile-report-screen > .story-frame { z-index: 1; }
+
+  #mobile-report [data-kind] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(232, 216, 177, .78);
+    background-color: var(--mobile-paper);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/survey-corps-wall-maria-4k.webp");
+    background-size: cover;
+    background-position: center;
+  }
+  #mobile-report [data-kind="hero"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(219, 156, 69, .76);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/wall-city-landscape.png");
+  }
+  #mobile-report [data-kind="map"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(178, 184, 126, .74);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/survey-corps-wall-maria-4k.webp");
+  }
+  #mobile-report [data-kind="stats"][data-chapter="maria"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(36, 60, 48, .82);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/season-one-visual.jpg");
+  }
+  #mobile-report [data-kind="stats"][data-chapter="rose"] .story-frame:not(.story-cover),
+  #mobile-report [data-kind="profile"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(135, 61, 47, .8);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/season-one-visual.jpg");
+  }
+  #mobile-report [data-kind="gallery"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(185, 153, 94, .76);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/dummy-gathering.webp");
+  }
+  #mobile-report [data-kind="mission"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(212, 183, 121, .75);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/wall-city-landscape.png");
+  }
+  #mobile-report [data-kind="messages"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(38, 64, 52, .83);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/season-one-visual.jpg");
+  }
+  #mobile-report [data-kind="messages"][data-regiment="garrison"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(142, 59, 49, .82);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/season-one-visual.jpg");
+  }
+  #mobile-report [data-kind="messages"][data-regiment="police"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(53, 75, 55, .84);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/survey-corps-wall-maria-4k.webp");
+  }
+  #mobile-report [data-kind="messages"][data-regiment="training"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(105, 75, 52, .84);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/wall-city-landscape.png");
+  }
+  #mobile-report [data-kind="ending"] .story-frame:not(.story-cover) {
+    --mobile-wash: rgba(29, 49, 39, .84);
+    background-image: linear-gradient(145deg, var(--mobile-wash), var(--mobile-wash)), url("assets/aot/season-one-visual.jpg");
+  }
+
+  #mobile-report .story-frame-inner { padding: 10% 9% 8%; }
+  #mobile-report .story-frame-top {
+    min-height: 8%;
+    border-bottom: 2px solid var(--mobile-rule, #c1aa7d);
+    box-shadow: 0 4px 0 #18281c28;
+  }
+  #mobile-report .story-frame-top span {
+    display: inline-block;
+    max-width: 78%;
+    padding: 1.8% 2.5%;
+    color: #1b2a20;
+    background: #ffe2a3;
+    border: 1px solid #5c4328;
+    box-shadow: 2px 2px 0 #1b2a20;
+    font-size: 2.35cqw;
+    line-height: 1.4;
+    text-shadow: none;
+  }
+  #mobile-report [data-kind="cover"] .story-frame-top span {
+    color: #18291f;
+    background: #fff0c6;
+    border-color: #2b3b2e;
+    box-shadow: 2px 2px 0 #18291f;
+  }
+  #mobile-report .story-frame-top img {
+    width: 12%;
+    max-height: 8cqh;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 2px #171d1680);
+  }
+  #mobile-report .story-heading {
+    position: relative;
+    z-index: 1;
+    max-width: 93%;
+    margin: 8% 0 5%;
+    font-size: 13.2cqw;
+    line-height: .88;
+    letter-spacing: -.025em;
+    text-shadow: 2px 3px 0 #1a241c35;
+  }
+  #mobile-report .story-body {
+    position: relative;
+    z-index: 1;
+    padding: 4.5%;
+    border: 1px solid #684c30;
+    border-left: 5px solid #a3422e;
+    background: #fff4df;
+    box-shadow: 4px 5px 0 #19271e;
+    color: #19271e;
+  }
+  #mobile-report [data-kind="hero"] .story-body {
+    padding: 0 4.5% 4.5%;
+    transform: rotate(-.45deg);
+    border-left-width: 6px;
+    background: #fff5df;
+    box-shadow: 5px 6px 0 #1b2a20;
+  }
+  #mobile-report [data-kind="hero"] .story-body::before {
+    content: "FIELD DISPATCH  /  NO. 001";
+    display: block;
+    margin: 0 -5.4% 3.5%;
+    padding: 2.2% 5.4%;
+    border-bottom: 1px solid #8b7047;
+    color: #fff0c8;
+    background: #253c30;
+    font: 700 2.3cqw/1.2 "IBM Plex Mono", monospace;
+    letter-spacing: .08em;
+  }
+  #mobile-report .story-frame:not(.story-cover)::before { opacity: .26; filter: drop-shadow(0 2px 2px #14251c60); }
+  #mobile-report .mobile-expedition-seal {
+    z-index: 2;
+    width: 18cqw;
+    height: 18cqw;
+    border: 2px double #f1d79b;
+    outline: 1px solid #f1d79b70;
+    outline-offset: 3px;
+    border-radius: 48% 52% 45% 55%;
+    background: #20382edb;
+    box-shadow: 3px 4px 0 #18251d70;
+    opacity: .82;
+  }
+  #mobile-report .mobile-expedition-seal img { width: 43%; height: 48%; filter: drop-shadow(0 1px 2px #050907); }
+  #mobile-report .mobile-expedition-seal span { color: #f6dda2; font-size: 1.85cqw; }
+
+  #mobile-report [data-kind="map"] .story-map .story-frame-inner {
+    background:
+      repeating-linear-gradient(0deg, transparent 0 26px, #3e58342a 27px 28px),
+      repeating-linear-gradient(90deg, transparent 0 26px, #3e58342a 27px 28px),
+      radial-gradient(circle at 52% 51%, transparent 0 14%, #813f2c74 14.2% 14.6%, transparent 14.8% 27%, #263c2c72 27.2% 27.6%, transparent 27.8% 41%, #263c2c68 41.2% 41.6%, transparent 41.8%);
+  }
+  #mobile-report [data-kind="map"] .story-route {
+    position: relative;
+    z-index: 1;
+    min-height: 12cqh;
+    padding: 4%;
+    border: 2px solid #6d5638;
+    background: linear-gradient(110deg, #f8e8bd 0 74%, #d7c18e 74%);
+    box-shadow: 4px 5px 0 #23362b80;
+  }
+  #mobile-report [data-kind="map"] .story-route strong { box-shadow: 0 0 0 3px #f4db9b, 0 0 0 5px #853d2a; }
+  #mobile-report [data-kind="map"] .story-route:nth-child(2) strong { background: #49644a; }
+  #mobile-report [data-kind="map"] .story-route:nth-child(3) strong { background: #776046; }
+  #mobile-report [data-kind="map"] .story-routes { position: relative; }
+  #mobile-report [data-kind="map"] .story-routes::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 7%; bottom: 7%; left: 10%;
+    border-left: 2px dashed #923e2f;
+    opacity: .8;
+  }
+
+  #mobile-report [data-kind="briefing"] .story-frame-inner { justify-content: center; }
+  #mobile-report [data-kind="briefing"] .story-heading { margin-top: auto; font-size: 15cqw; }
+  #mobile-report [data-kind="briefing"] .story-body { max-width: 94%; }
+  #mobile-report [data-kind="briefing"] .story-body:last-of-type {
+    align-self: flex-end;
+    max-width: 75%;
+    margin: 2% 0 auto;
+    border-left: 0;
+    border-right: 3px solid var(--mobile-accent, #a7472e);
+    background: #e4c98fef;
+    text-align: right;
+    font: 700 2.7cqw/1.4 "IBM Plex Mono", monospace;
+  }
+  #mobile-report [data-kind="briefing"] .story-footer { margin-top: 8%; }
+  #mobile-report [data-kind="stats"] .story-score {
+    padding: 3% 4%;
+    border-left-width: 2cqw;
+    background: #101b1733;
+    box-shadow: 4px 5px 0 #131e1842;
+    transform: rotate(-1deg);
+  }
+  #mobile-report [data-kind="stats"] .story-stat {
+    position: relative;
+    padding: 3% 2%;
+    border-bottom: 1px solid var(--mobile-rule, #c1aa7d);
+  }
+  #mobile-report [data-kind="stats"] .story-stat:nth-child(odd) { background: #fff4d617; }
+  #mobile-report [data-kind="gallery"] .story-gallery figure {
+    background: #fff2d5;
+    box-shadow: 4px 5px 0 #291f1670, inset 0 0 0 2px #fff9e8;
+  }
+  #mobile-report [data-kind="gallery"] .story-gallery figcaption { color: #253126; }
+  #mobile-report [data-kind="mission"] .story-info-item {
+    position: relative;
+    padding: clamp(21px, 5.6vw, 24px) 4% 4%;
+    border: 1px solid #765734;
+    border-left: 6px solid #9f432e;
+    background: #f4d89ff0;
+    box-shadow: 4px 5px 0 #2933289c, inset 0 0 0 2px #fff1d1;
+    transform: rotate(-.35deg);
+  }
+  #mobile-report [data-kind="mission"] .story-info-item::after {
+    content: "LOG 0" counter(mission-line);
+    position: absolute;
+    top: 4px; right: 3.5%;
+    padding: 1.5% 2%;
+    border: 1px solid #655039;
+    color: #fff0c8;
+    background: #263d30;
+    font: 700 2.1cqw/1.2 "IBM Plex Mono", monospace;
+  }
+  #mobile-report [data-kind="mission"] .story-info-item b {
+    max-width: 100%;
+    font-size: clamp(12px, 3.35vw, 14px);
+    line-height: 1.05;
+  }
+  #mobile-report [data-kind="mission"] .story-info { counter-reset: mission-line; }
+  #mobile-report [data-kind="mission"] .story-info-item { counter-increment: mission-line; }
+  #mobile-report [data-kind="mission"] .story-info-item:nth-child(2) { background: #d8dfbff0; transform: rotate(.35deg); }
+  #mobile-report [data-kind="mission"] .story-info-item:nth-child(3) { background: #f1c1a5f0; transform: rotate(-.2deg); }
+  #mobile-report [data-kind="mission"] .story-info-item:nth-child(4) { background: #e6d0a7f0; transform: rotate(.25deg); }
+  #mobile-report [data-kind="messages"] .story-message {
+    background: #fff1d5f2;
+    box-sizing: border-box;
+    border: 10px solid transparent;
+    border-image: url("assets/aot/antique-frame.svg") 9% 13% / 10px stretch;
+    padding: 4% 5%;
+    color: #26362b;
+    box-shadow: 4px 5px 0 #151f186e;
+    transform: rotate(-.25deg);
+  }
+  #mobile-report [data-kind="messages"] .story-message:nth-child(even) { background: #e2e5d2f5; transform: rotate(.3deg); }
+  #mobile-report [data-kind="messages"] .story-message small { color: #3e6548; }
+  #mobile-report [data-kind="messages"] .story-message::after { width: 9%; height: 25%; opacity: .8; }
+  #mobile-report [data-kind="messages"] .story-message span { display: block; padding-top: 2%; }
+  #mobile-report [data-kind="messages"] .story-message-list { gap: 2cqh; }
+  #mobile-report [data-kind="ending"] .story-body { background: #f7e3b9e8; }
+
+  #mobile-report [data-kind="chart"] .story-frame-inner { padding-top: 8%; padding-bottom: 7%; }
+  #mobile-report [data-kind="chart"] .story-heading { margin: 5% 0 3%; font-size: 12cqw; }
+  #mobile-report .story-radar-panel {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 40vh;
+    height: 40svh;
+    height: min(40cqh, 420px);
+    box-sizing: border-box;
+    margin: 1.5% 0 2%;
+    padding: 3%;
+    border: 1px solid #d1b375;
+    border-radius: 16px 24px 18px 20px;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 3px, #a7df2920 4px 5px),
+      radial-gradient(circle at 48% 47%, #244432 0, #102219 75%);
+    box-shadow: 4px 6px 0 #19271e82, inset 0 0 0 3px #b6d3671c;
+  }
+  #mobile-report .story-radar-kicker {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2% 3% 0;
+    color: #c3ec71;
+    font: 700 8px/1.3 "IBM Plex Mono", monospace;
+    font-size: 2.25cqw;
+    letter-spacing: .06em;
+  }
+  #mobile-report .story-radar { display: block; width: 100%; height: 250px; height: clamp(220px, 34cqh, 290px); flex: 0 0 auto; min-height: 0; overflow: visible; }
+  #mobile-report .story-radar-ring { fill: none; stroke: #3d9a63; stroke-width: 1; opacity: .75; }
+  #mobile-report .story-radar-axis { stroke: #459764; stroke-width: 1; opacity: .8; }
+  #mobile-report .story-radar-area { fill: #a4db5440; stroke: #c9f36d; stroke-width: 3; stroke-linejoin: round; }
+  #mobile-report .story-radar-area--previous { fill: #ffad7e18; stroke: #ffad7e; stroke-width: 2.5; stroke-dasharray: 5 4; }
+  #mobile-report .story-radar-point { fill: #fff3a1; stroke: #b9ee65; stroke-width: 2; }
+  #mobile-report .story-radar-point--previous { fill: #fff0d1; stroke: #ffad7e; stroke-width: 2; }
+  #mobile-report .story-radar-label text { fill: #d9ef9a; font: 700 10px/1 "IBM Plex Mono", monospace; font-size: 3.5cqw; letter-spacing: .01em; }
+  #mobile-report .story-radar-label .story-radar-value { fill: #fff5be; font-size: 13px; font-size: 4cqw; font-weight: 800; }
+  #mobile-report .story-radar-years { display: inline-flex; align-items: center; gap: 3px; color: #fff0cf; }
+  #mobile-report .story-radar-years b { display: inline-flex; align-items: center; gap: 2px; color: #fff0cf; font-size: inherit; }
+  #mobile-report .story-radar-years b::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #ffad7e; }
+  #mobile-report .story-radar-years b:last-of-type::before { background: #c9f36d; }
+  #mobile-report .story-radar-years i { font-style: normal; }
+  #mobile-report .story-radar-values {
+    flex: 0 0 auto;
+    height: 20vh;
+    height: 20svh;
+    height: 20cqh;
+    box-sizing: border-box;
+    margin: 0 0 1.5%;
+    padding: 2.2% 4%;
+    border: 3px double #745335;
+    border-top: 5px solid #a24730;
+    background: #fff2d5;
+    box-shadow: 4px 5px 0 #243329;
+    color: #1d2c21;
+    overflow: hidden;
+  }
+  #mobile-report .story-radar-values-header,
+  #mobile-report .story-radar-value-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13% 13%;
+    align-items: center;
+    gap: 3%;
+  }
+  #mobile-report .story-radar-values-header {
+    padding: 0 0 1.4%;
+    border-bottom: 2px solid #73563a;
+    color: #493c2b;
+    font: 800 2.1cqw/1.1 "IBM Plex Mono", monospace;
+    letter-spacing: .07em;
+  }
+  #mobile-report .story-radar-year-previous { color: #873d2b; }
+  #mobile-report .story-radar-year-current { color: #205239; }
+  #mobile-report .story-radar-value-row {
+    min-height: 13%;
+    padding: .65% 0;
+    border-bottom: 1px dotted #917b5c;
+  }
+  #mobile-report .story-radar-value-row:nth-child(odd) { background: #d5ddc055; }
+  #mobile-report .story-radar-value-row > span { font: 600 2.4cqw/1.05 "DM Sans", sans-serif; }
+  #mobile-report .story-radar-value-row strong { justify-self: end; font: 800 2.6cqw/1 "IBM Plex Mono", monospace; }
+  #mobile-report .story-radar-value-previous { color: #873d2b; }
+  #mobile-report .story-radar-value-current { color: #205239; }
+  #mobile-report [data-kind="chart"] .story-footer { color: var(--mobile-ink); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #mobile-report .mobile-in-view .story-frame:not(.story-cover) { animation: mobile-landscape-drift 12s ease-in-out infinite alternate; }
+    #mobile-report .mobile-in-view .story-heading { animation: mobile-heading-arrive .65s cubic-bezier(.2,.8,.2,1) both; }
+    #mobile-report .mobile-in-view .story-info-item,
+    #mobile-report .mobile-in-view .story-message,
+    #mobile-report .mobile-in-view .story-route { animation: mobile-card-arrive .55s cubic-bezier(.2,.8,.2,1) both; }
+    #mobile-report .mobile-in-view .story-radar-area { transform-box: fill-box; transform-origin: center; animation: mobile-radar-arrive .8s cubic-bezier(.2,.8,.2,1) both; }
+    #mobile-report .mobile-in-view .story-info-item:nth-child(2),
+    #mobile-report .mobile-in-view .story-message:nth-child(2),
+    #mobile-report .mobile-in-view .story-route:nth-child(2) { animation-delay: 90ms; }
+    #mobile-report .mobile-in-view .story-info-item:nth-child(3),
+    #mobile-report .mobile-in-view .story-message:nth-child(3),
+    #mobile-report .mobile-in-view .story-route:nth-child(3) { animation-delay: 170ms; }
+  }
+}
+
+@keyframes mobile-landscape-drift {
+  from { background-position: 48% 48%; }
+  to { background-position: 53% 52%; }
+}
+@keyframes mobile-heading-arrive {
+  from { opacity: .5; transform: translateY(10px) rotate(-1deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+@keyframes mobile-card-arrive {
+  from { opacity: .65; transform: translateY(8px) rotate(0); }
+  to { opacity: 1; }
+}
+@keyframes mobile-radar-arrive {
+  from { opacity: 0; transform: scale(.76); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Short phones need a denser score card so its note and footer remain visible. */
+@media (max-width: 700px) and (max-height: 760px) and (orientation: portrait) {
+  #mobile-report [data-kind="chart"] .story-frame-inner { padding-top: 5%; padding-bottom: 4%; }
+  #mobile-report [data-kind="chart"] .story-heading { margin: 2% 0; font-size: 10.5cqw; }
+  #mobile-report [data-kind="chart"] .story-radar-panel { height: 42vh; height: 42svh; height: 42cqh; margin: 1% 0 2%; }
+  #mobile-report [data-kind="chart"] .story-radar { height: 195px; height: clamp(190px, 30cqh, 240px); }
+  #mobile-report [data-kind="chart"] .story-radar-values { height: 19vh; height: 19svh; height: 19cqh; margin-bottom: 1%; padding: 1.5% 3%; }
+  #mobile-report [data-kind="chart"] .story-radar-kicker { font-size: 2.55cqw; }
+  #mobile-report [data-kind="chart"] .story-radar-values-header { font-size: 2.3cqw; }
+  #mobile-report [data-kind="chart"] .story-radar-value-row > span { font-size: 2.65cqw; }
+  #mobile-report [data-kind="chart"] .story-radar-value-row strong { font-size: 2.9cqw; }
+  #mobile-report [data-kind="stats"] .story-frame-inner { padding-top: 7%; padding-bottom: 6%; }
+  #mobile-report [data-kind="stats"] .story-heading { margin: 4% 0 2%; font-size: 10.5cqw; line-height: .86; }
+  #mobile-report [data-kind="stats"] .story-score { margin: 0 0 2%; padding: 1.5% 3%; }
+  #mobile-report [data-kind="stats"] .story-score strong { font-size: 17cqw; }
+  #mobile-report [data-kind="stats"] .story-score span { font-size: 2.35cqw; }
+  #mobile-report [data-kind="stats"] .story-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: .6cqh 2.5%;
+    margin-bottom: 1%;
+  }
+  #mobile-report [data-kind="stats"] .story-stat {
+    min-height: 7.3cqh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2%;
+    padding: 2.5%;
+    border: 1px solid var(--mobile-rule, #c1aa7d);
+    background: #fff2d71b;
+    font-size: 2.45cqw;
+    line-height: 1.15;
+  }
+  #mobile-report [data-kind="stats"] .story-stat span { min-height: 2.3em; }
+  #mobile-report [data-kind="stats"] .story-stat strong { align-self: flex-end; font-size: 4.3cqw; line-height: 1; }
+  #mobile-report [data-kind="stats"] .story-body { margin: 0 0 1%; padding: 2.2%; font-size: 2.65cqw; line-height: 1.25; }
+}

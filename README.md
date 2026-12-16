@@ -1,7 +1,41 @@
-# UI/UX Wrapped — Beyond the Walls
+# UI/UX Wrapped 2026 — Beyond the Walls
 
-Mockup rapor tahunan bertema Attack on Titan. Situs ini adalah HTML, CSS, dan JavaScript statis; tidak memerlukan proses build.
+Mockup rapor tahunan AOT yang kini memakai Vue 3 dan Vite. Preview lokal memuat data contoh; rapor produksi direncanakan tampil setelah anggota masuk melalui API server.
 
-GitHub Pages menerbitkan isi branch `main` dari direktori root. Untuk menjalankan secara lokal, gunakan `python3 -m http.server 4173` dan buka `http://localhost:4173/`.
+## Menjalankan mockup
 
-Role pada cover diatur melalui atribut `data-role` pada elemen `#cover` di `index.html`. Nilai yang tersedia: `designer`, `researcher`, `illustrator`, dan `engineer`. Pemetaan role dan emblem tersedia di objek `coverRoles` dalam `script.js`.
+```sh
+npm install
+npm run dev
+```
+
+Buka alamat Vite dengan parameter `?demo=1` untuk melihat mockup interaktif. Mode demo hanya tersedia saat development; parameter tersebut tidak membuka mockup atau data contoh pada build produksi.
+
+## Fondasi akses privat
+
+API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `HttpOnly`, `Secure`, serta `SameSite=Strict`. Browser tidak menerima password atau token sesi. Endpoint rapor mengambil pemilik dari sesi dan selalu mencari rapor milik akun itu; ID dari query tidak dipakai untuk menentukan pemilik.
+
+Siapkan PostgreSQL terkelola untuk deployment Vercel, lalu masukkan `DATABASE_URL` sebagai environment variable rahasia di Vercel. Untuk pengembangan lokal, salin `.env.example` menjadi `.env.local` dan isi connection string pribadi. Jangan commit file environment atau masukkan kredensial ke URL publik.
+
+Inisialisasi tabel pada database yang sudah dipilih:
+
+```sh
+npm run db:init
+```
+
+Buat tiap akun secara manual di terminal interaktif. Nama, email, role, dan password dimasukkan saat diminta; password tidak ditampilkan atau disimpan di source code:
+
+```sh
+npm run db:create-account
+```
+
+Role yang didukung: `designer`, `researcher`, `illustrator`, dan `engineer`. Gunakan password unik minimal 15 karakter. Belum ada akun atau data rapor yang diisi otomatis. Setelah service dan database dikonfigurasi, jalankan `vercel dev` untuk menguji API lokal, atau gunakan deployment Preview Vercel. Akun masuk saat ini akan mendapat pesan bahwa rapornya belum tersedia sampai data rapor diintegrasikan.
+
+## Pemeriksaan lokal
+
+```sh
+npm test
+npm run build
+```
+
+Tes API menggunakan PostgreSQL tiruan di proses lokal; itu memeriksa isolasi sesi dan tidak menggantikan pengujian dengan database dan konfigurasi Vercel sebenarnya.

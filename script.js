@@ -1,10 +1,10 @@
 const team = [
-  ['Kinerja', 4.2, 4.4], ['Komunikasi tim', 4.0, 4.1], ['Inisiatif', 4.3, 4.5],
-  ['Kreativitas & inovasi', 4.1, 4.2], ['Tanggung jawab & komitmen', 4.3, 4.4], ['Pengambilan keputusan', 3.9, 4.0]
+  ['Kinerja', 4.4, 4.5], ['Komunikasi tim', 4.1, 4.2], ['Inisiatif', 4.5, 4.6],
+  ['Kreativitas & inovasi', 4.2, 4.3], ['Tanggung jawab & komitmen', 4.4, 4.5], ['Pengambilan keputusan', 4.0, 4.1]
 ];
 const personal = [
-  ['Kinerja', 4.2, 4.4], ['Komunikasi tim', 4.0, 4.3], ['Inisiatif', 4.3, 4.5],
-  ['Kreativitas & inovasi', 4.1, 4.2], ['Tanggung jawab & komitmen', 4.2, 4.3], ['Pengambilan keputusan', 4.1, 4.1]
+  ['Kinerja', 4.4, 4.5], ['Komunikasi tim', 4.3, 4.4], ['Inisiatif', 4.5, 4.6],
+  ['Kreativitas & inovasi', 4.2, 4.3], ['Tanggung jawab & komitmen', 4.3, 4.4], ['Pengambilan keputusan', 4.1, 4.2]
 ];
 function renderChart(id, data) {
   document.getElementById(id).innerHTML = data.map(([name, previous, current]) => `<div class="chart-row"><span class="chart-label">${name}</span><div class="chart-bars" aria-hidden="true"><div class="bar" style="--w:${previous / 5 * 100}%"><i></i></div><div class="bar new" style="--w:${current / 5 * 100}%"><i></i></div></div><span class="chart-values"><span>${previous.toFixed(1)}</span> / ${current.toFixed(1)}</span></div>`).join('');
@@ -110,15 +110,38 @@ feedbackGroups.forEach(group => {
   section.append(header,grid); feedbackRoot.append(section);
 });
 const galleries = {team: teamMoments, personal: personalMoments};
-// Each frame uses a themed illustration, with a different focal point for the gallery.
-const galleryArtwork = [
-  'assets/aot/dummy-gathering.webp',
-  'assets/aot-hero.png',
-  'assets/aot/survey-corps-wall-maria-4k.webp',
-  'assets/aot/season-one-visual.jpg'
+// Mobile story frames use varied generated dummy scenes. The established
+// desktop gallery keeps its original artwork sequence.
+const desktopGalleryArtwork = [
+  'assets/aot/dummy-gathering.webp', 'assets/aot-hero.png',
+  'assets/aot/survey-corps-wall-maria-4k.webp', 'assets/aot/season-one-visual.jpg'
 ];
-function galleryImage(index) {
-  return galleryArtwork[index % galleryArtwork.length];
+const galleryArtwork = {
+  team: [
+    'assets/aot/memories/team-01.webp', 'assets/aot/memories/team-02.webp',
+    'assets/aot/memories/team-03.webp', 'assets/aot/dummy-gathering.webp',
+    'assets/aot/memories/team-09.webp', 'assets/aot/dummy-scout.webp',
+    'assets/aot/season-one-visual.jpg', 'assets/aot/survey-corps-wall-maria-4k.webp',
+    'assets/aot-hero.png', 'assets/aot/season-one-divider.png',
+    'assets/aot/dummy-gathering.webp', 'assets/aot/memories/team-02.webp',
+    'assets/aot/memories/team-03.webp', 'assets/aot/dummy-scout.webp',
+    'assets/aot/memories/team-01.webp'
+  ],
+  personal: [
+    'assets/aot/memories/team-09.webp', 'assets/aot/memories/team-01.webp',
+    'assets/aot/dummy-scout.webp', 'assets/aot/memories/team-02.webp',
+    'assets/aot/season-one-visual.jpg', 'assets/aot/memories/team-03.webp',
+    'assets/aot/survey-corps-wall-maria-4k.webp', 'assets/aot/dummy-gathering.webp',
+    'assets/aot-hero.png'
+  ]
+};
+function galleryImage(kind, index, mobileStory = false) {
+  if (!mobileStory) {
+    const desktopIndex = typeof kind === 'number' ? kind : index;
+    return desktopGalleryArtwork[desktopIndex % desktopGalleryArtwork.length];
+  }
+  const artwork = galleryArtwork[kind] || galleryArtwork.team;
+  return artwork[index % artwork.length];
 }
 for (const [kind, labels] of Object.entries(galleries)) {
   const root = document.getElementById(`${kind}-gallery`);
@@ -158,20 +181,21 @@ function closeDialog(dialog) {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && document.documentElement.classList.contains('legacy-dialog-open')) closeDialog(photoViewer);
 });
-let currentGallery='team', currentPhoto=0;
+let currentGallery='team', currentPhoto=0, currentPhotoMobile=false;
 let photoScrollPosition = 0;
 let photoTrigger = null;
 function updatePhoto(){
  const labels=galleries[currentGallery]; const label=labels[currentPhoto];
- photoImage.src=galleryImage(currentPhoto); photoImage.alt=label;
+ photoImage.src=galleryImage(currentGallery,currentPhoto,currentPhotoMobile); photoImage.alt=label;
  document.getElementById('photo-label').textContent=label.toUpperCase();
  document.getElementById('photo-count').textContent=`${String(currentPhoto+1).padStart(2,'0')} / ${String(labels.length).padStart(2,'0')}`;
  document.getElementById('prev-photo').disabled=currentPhoto===0;
  document.getElementById('next-photo').disabled=currentPhoto===labels.length-1;
 }
-function openPhoto(kind, index) {
+function openPhoto(kind, index, mobileStory = false) {
   currentGallery = kind;
   currentPhoto = index;
+  currentPhotoMobile = mobileStory;
   photoScrollPosition = window.scrollY;
   photoTrigger = document.activeElement;
   updatePhoto();
@@ -216,8 +240,8 @@ const editionRule = document.querySelector('.hero-rule span:last-child');
 const editionSide = document.querySelector('.hero-side');
 const editionMarquee = document.querySelector('.marquee div');
 const editionDescriptions = {
- doomsday:{title:'UI/UX Wrapped 2025 — The Doomsday Files',heading:'<span>THE</span><strong>DOOMSDAY</strong><em>FILES<span>™</span></em>',image:'assets/avengers-hero.svg',caption:'THE DOOMSDAY EDITION',meta:'CLASSIFIED / PERSONAL FILE',label:'<i></i> THE ANNUAL REPORT',rule:'PERSONNEL FILE / 01',side:'A YEAR IN REVIEW <span>✦</span> A YEAR IN REVIEW',ticker:'THE YEAR WE BUILT TOGETHER <span>✦</span> EVERY STORY HAS ITS HEROES <span>✦</span> UI/UX WRAPPED 2025 <span>✦</span> THE YEAR WE BUILT TOGETHER <span>✦</span> EVERY STORY HAS ITS HEROES <span>✦</span> UI/UX WRAPPED 2025 <span>✦</span>'},
- aot:{title:'UI/UX Wrapped 2025 — Beyond the Walls',heading:'<strong>Beyond</strong><em>the Walls</em>',image:'assets/aot/wall-city-landscape.png',caption:'THE SURVEY CORPS EDITION',meta:'SURVEY CORPS / EXPEDITION RECORD',label:'<img src="assets/aot/anime-wordmark.svg" alt="Attack on Titan">',rule:'EXPEDITION LOG / 01',side:'SHINZOU WO SASAGEYO <span>✦</span> 2025 EXPEDITION',ticker:'BEYOND THE WALLS <span>✦</span> DEDICATE YOUR HEART <span>✦</span> THE 2025 EXPEDITION <span>✦</span> BEYOND THE WALLS <span>✦</span> DEDICATE YOUR HEART <span>✦</span> THE 2025 EXPEDITION <span>✦</span>'}
+ doomsday:{title:'UI/UX Wrapped 2026 — The Doomsday Files',heading:'<span>THE</span><strong>DOOMSDAY</strong><em>FILES<span>™</span></em>',image:'assets/avengers-hero.svg',caption:'THE DOOMSDAY EDITION',meta:'CLASSIFIED / PERSONAL FILE',label:'<i></i> THE ANNUAL REPORT',rule:'PERSONNEL FILE / 01',side:'A YEAR IN REVIEW <span>✦</span> A YEAR IN REVIEW',ticker:'THE YEAR WE BUILT TOGETHER <span>✦</span> EVERY STORY HAS ITS HEROES <span>✦</span> UI/UX WRAPPED 2026 <span>✦</span> THE YEAR WE BUILT TOGETHER <span>✦</span> EVERY STORY HAS ITS HEROES <span>✦</span> UI/UX WRAPPED 2026 <span>✦</span>'},
+ aot:{title:'UI/UX Wrapped 2026 — Beyond the Walls',heading:'<strong>Beyond</strong><em>the Walls</em>',image:'assets/aot/wall-city-landscape.png',caption:'THE SURVEY CORPS EDITION',meta:'SURVEY CORPS / EXPEDITION RECORD',label:'<img src="assets/aot/anime-wordmark.svg" alt="Attack on Titan">',rule:'EXPEDITION LOG / 01',side:'SHINZOU WO SASAGEYO <span>✦</span> 2026 EXPEDITION',ticker:'BEYOND THE WALLS <span>✦</span> DEDICATE YOUR HEART <span>✦</span> THE 2026 EXPEDITION <span>✦</span> BEYOND THE WALLS <span>✦</span> DEDICATE YOUR HEART <span>✦</span> THE 2026 EXPEDITION <span>✦</span>'}
 };
 const reportCover = document.getElementById('cover');
 
@@ -231,6 +255,7 @@ const coverRoles = {
 const rawCoverRole = (reportCover.dataset.role || 'engineer').trim().toLowerCase();
 const coverRoleName = ({ reseacher: 'researcher', ilustrator: 'illustrator' })[rawCoverRole] || rawCoverRole;
 const coverRole = coverRoles[coverRoleName] || coverRoles.engineer;
+document.body.dataset.reportRole = coverRoles[coverRoleName] ? coverRoleName : 'engineer';
 const coverRegiments = reportCover.querySelector('.cover-regiments');
 const selectedRegiment = coverRegiments.querySelector(`[data-regiment="${coverRole.regiment}"]`);
 selectedRegiment.setAttribute('data-selected', '');
@@ -240,6 +265,13 @@ coverRoleLabel.textContent = coverRole.label;
 selectedRegiment.append(coverRoleLabel);
 reportCover.querySelector('.cover-crest-role').src = `assets/aot/${coverRole.crest}`;
 coverRegiments.setAttribute('aria-label', `${coverRole.label} · ${coverRole.name}`);
+document.querySelector('.scout-insignia img').src = `assets/aot/${coverRole.crest}`;
+document.querySelector('.scout-insignia span').textContent = `${coverRole.name.toUpperCase()}\n2026 EXPEDITION`;
+document.querySelector('.personal-crest').src = `assets/aot/${coverRole.crest}`;
+document.querySelector('.profile-archive-seal img').src = `assets/aot/${coverRole.crest}`;
+document.querySelector('.profile-archive-seal span').textContent = coverRole.name;
+document.querySelector('.personal-role').textContent = `ARKA PRADANA ✦ ${coverRole.label.toUpperCase()} · ${coverRole.name.toUpperCase()}`;
+document.querySelector('.hero-bottom span:last-child').textContent = `ARKA PRADANA / ${coverRole.label.toUpperCase()}`;
 
 function syncCover(moveFocus = false) {
   const coverRoute = location.hash === '' || location.hash === '#cover';
@@ -318,7 +350,7 @@ function addStory(title, section) {
   heading.textContent = title;
   const footer = document.createElement('div');
   footer.className = 'story-footer';
-  footer.innerHTML = '<span>Survey Corps · 2025</span><span></span>';
+  footer.innerHTML = '<span>Survey Corps · 2026</span><span></span>';
   inner.append(top, heading, footer);
   frame.append(inner);
   mobileFrameSource.append(frame);
@@ -368,6 +400,7 @@ function buildStory() {
 
   const map = addStory('Pilih rute.', 'Peta perjalanan · Paradis');
   map.frame.classList.add('story-map');
+  map.frame.dataset.routeTarget = 'map';
   const routes = document.createElement('div');
   routes.className = 'story-routes';
   document.querySelectorAll('.atlas-index li a').forEach(link => {
@@ -418,7 +451,7 @@ function buildStory() {
     const value = document.createElement('strong');
     value.textContent = summary;
     const scale = document.createElement('span');
-    scale.textContent = ` / 5.0 · 2024: ${previousSummary}`;
+    scale.textContent = ` / 5.0 · 2025: ${previousSummary}`;
     score.append(value, scale);
     page.inner.insertBefore(score, page.footer);
     const list = document.createElement('div');
@@ -434,19 +467,145 @@ function buildStory() {
       list.append(row);
     });
     page.inner.insertBefore(list, page.footer);
-    addStoryBody(page, 'Perbandingan skor 2024 → 2025');
+    addStoryBody(page, 'Perbandingan skor 2025 → 2026');
+
+    const radarPage = addStory('Peta kekuatan', `${label.split(' · ')[0]} · Radar 2026`);
+    radarPage.frame.classList.add('story-chart');
+    radarPage.frame.dataset.routeTarget = notesSelector === '#performance' ? 'performance' : 'index';
+    const panel = document.createElement('div');
+    panel.className = 'story-radar-panel';
+    const panelLabel = document.createElement('div');
+    panelLabel.className = 'story-radar-kicker';
+    panelLabel.innerHTML = '<span>FIELD GRAPH</span><span class="story-radar-years"><b>2025</b><b>2026</b><i>/ 5</i></span>';
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.classList.add('story-radar');
+    svg.setAttribute('viewBox', '0 0 360 360');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${notesSelector === '#performance' ? 'Radar personal' : 'Radar pasukan'}: ${data.map(([name, previous, current]) => `${name}, 2025 ${previous.toFixed(1)}, 2026 ${current.toFixed(1)}`).join('; ')}`);
+    const titleNode = document.createElementNS(svgNS, 'title');
+    titleNode.textContent = notesSelector === '#performance' ? 'Perbandingan radar nilai personal 2025 dan 2026' : 'Perbandingan radar nilai tim 2025 dan 2026';
+    svg.append(titleNode);
+
+    const cx = 180, cy = 180, radius = 100;
+    const angles = data.map((_, index) => (-90 + index * 60) * Math.PI / 180);
+    const coordsAt = scale => angles.map(angle => `${(cx + Math.cos(angle) * radius * scale).toFixed(1)},${(cy + Math.sin(angle) * radius * scale).toFixed(1)}`).join(' ');
+    for (let level = 1; level <= 5; level += 1) {
+      const ring = document.createElementNS(svgNS, 'polygon');
+      ring.setAttribute('points', coordsAt(level / 5));
+      ring.setAttribute('class', 'story-radar-ring');
+      svg.append(ring);
+    }
+    angles.forEach(angle => {
+      const axis = document.createElementNS(svgNS, 'line');
+      axis.setAttribute('x1', cx);
+      axis.setAttribute('y1', cy);
+      axis.setAttribute('x2', (cx + Math.cos(angle) * radius).toFixed(1));
+      axis.setAttribute('y2', (cy + Math.sin(angle) * radius).toFixed(1));
+      axis.setAttribute('class', 'story-radar-axis');
+      svg.append(axis);
+    });
+    const pointsForYear = valueIndex => data.map((metric, index) => {
+      const angle = angles[index], scale = Math.max(0, Math.min(5, metric[valueIndex])) / 5;
+      return `${(cx + Math.cos(angle) * radius * scale).toFixed(1)},${(cy + Math.sin(angle) * radius * scale).toFixed(1)}`;
+    }).join(' ');
+    const previousArea = document.createElementNS(svgNS, 'polygon');
+    previousArea.setAttribute('points', pointsForYear(1));
+    previousArea.setAttribute('class', 'story-radar-area story-radar-area--previous');
+    svg.append(previousArea);
+    const area = document.createElementNS(svgNS, 'polygon');
+    area.setAttribute('points', pointsForYear(2));
+    area.setAttribute('class', 'story-radar-area story-radar-area--current');
+    svg.append(area);
+    data.forEach(([, previous], index) => {
+      const angle = angles[index], scale = Math.max(0, Math.min(5, previous)) / 5;
+      const marker = document.createElementNS(svgNS, 'circle');
+      marker.setAttribute('cx', (cx + Math.cos(angle) * radius * scale).toFixed(1));
+      marker.setAttribute('cy', (cy + Math.sin(angle) * radius * scale).toFixed(1));
+      marker.setAttribute('r', '2.5');
+      marker.setAttribute('class', 'story-radar-point story-radar-point--previous');
+      svg.append(marker);
+    });
+    data.forEach(([, , current], index) => {
+      const angle = angles[index], scale = Math.max(0, Math.min(5, current)) / 5;
+      const marker = document.createElementNS(svgNS, 'circle');
+      marker.setAttribute('cx', (cx + Math.cos(angle) * radius * scale).toFixed(1));
+      marker.setAttribute('cy', (cy + Math.sin(angle) * radius * scale).toFixed(1));
+      marker.setAttribute('r', '3.5');
+      marker.setAttribute('class', 'story-radar-point');
+      svg.append(marker);
+    });
+    const radarLabels = [
+      { x: 180, y: 25, anchor: 'middle' },
+      { x: 270, y: 112, anchor: 'start' },
+      { x: 270, y: 232, anchor: 'start' },
+      { x: 180, y: 321, anchor: 'middle' },
+      { x: 90, y: 232, anchor: 'end' },
+      { x: 90, y: 112, anchor: 'end' }
+    ];
+    data.forEach(([name, , current], index) => {
+      const point = radarLabels[index];
+      const group = document.createElementNS(svgNS, 'g');
+      group.setAttribute('class', 'story-radar-label');
+      const category = document.createElementNS(svgNS, 'text');
+      category.setAttribute('x', point.x);
+      category.setAttribute('y', point.y);
+      category.setAttribute('text-anchor', point.anchor);
+      category.setAttribute('font-size', '10');
+      if (index === 1 || index === 2 || index === 4 || index === 5) category.setAttribute('textLength', '82');
+      category.textContent = name.replace('Tanggung jawab & komitmen', 'Tanggung').replace('Pengambilan keputusan', 'Keputusan').replace('Kreativitas & inovasi', 'Kreativitas').replace('Komunikasi tim', 'Komunikasi').toUpperCase();
+      const score = document.createElementNS(svgNS, 'text');
+      score.setAttribute('x', point.x);
+      score.setAttribute('y', point.y + 14);
+      score.setAttribute('text-anchor', point.anchor);
+      score.setAttribute('font-size', '13');
+      score.setAttribute('class', 'story-radar-value');
+      score.textContent = current.toFixed(1);
+      group.append(category, score);
+      svg.append(group);
+    });
+    const valuesCard = document.createElement('div');
+    valuesCard.className = 'story-radar-values';
+    const valuesHeader = document.createElement('div');
+    valuesHeader.className = 'story-radar-values-header';
+    ['ASPEK', '2025', '2026'].forEach((value, index) => {
+      const cell = document.createElement('span');
+      cell.textContent = value;
+      if (index > 0) cell.className = index === 1 ? 'story-radar-year-previous' : 'story-radar-year-current';
+      valuesHeader.append(cell);
+    });
+    valuesCard.append(valuesHeader);
+    data.forEach(([name, previous, current]) => {
+      const item = document.createElement('div');
+      item.className = 'story-radar-value-row';
+      const metric = document.createElement('span');
+      metric.textContent = name;
+      const previousValue = document.createElement('strong');
+      previousValue.className = 'story-radar-value-previous';
+      previousValue.textContent = previous.toFixed(1);
+      const currentValue = document.createElement('strong');
+      currentValue.className = 'story-radar-value-current';
+      currentValue.textContent = current.toFixed(1);
+      item.append(metric, previousValue, currentValue);
+      valuesCard.append(item);
+    });
+    panel.append(panelLabel, svg);
+    radarPage.inner.insertBefore(panel, radarPage.footer);
+    radarPage.inner.insertBefore(valuesCard, radarPage.footer);
+
     const noteHeading = document.querySelector(`${notesSelector} .analysis-card h3`).innerHTML.replace(/<br\s*\/?\s*>/gi, ' ');
     const notes = addStory(noteHeading, label);
     document.querySelectorAll(`${notesSelector} .analysis-card p`).forEach(paragraph => addStoryBody(notes, paragraph.textContent));
     addStoryImage(notes, 'assets/aot/dummy-gathering.webp', 'Ilustrasi pasukan Survey Corps');
   }
-  addStats('Kekuatan pasukan', 'Wall Maria · Rapor tim', team, '4.3', '4.1', '#index');
+  addStats('Kekuatan pasukan', 'Wall Maria · Rapor tim', team, '4.4', '4.3', '#index');
   addGallery(teamMoments, 'Di balik misi', 'Wall Maria · Album tim', 'team');
   const member = addStory('Dear Arka', 'Wall Rose · Profil');
-  addStoryBody(member, 'Arka Pradana · Anggota Survey Corps');
+  addStoryBody(member, `Arka Pradana · ${coverRole.label} · ${coverRole.name}`);
   addStoryImage(member, 'assets/aot/dummy-scout.webp', 'Potret ilustrasi Arka');
   member.frame.classList.add('story-member');
-  addStats('Catatan lapangan', 'Wall Rose · Rapor personal', personal, '4.3', '4.2', '#performance');
+  addStats('Catatan lapangan', 'Wall Rose · Rapor personal', personal, '4.4', '4.3', '#performance');
 
   document.querySelectorAll('.mission-grid .mission').forEach((mission, index) => {
     const missionTitle = mission.querySelector('h3').innerHTML.replace(/<br\s*\/?\s*>/gi, ' ');
@@ -477,8 +636,10 @@ function buildStory() {
         figure.dataset.gallery = kind;
         figure.dataset.photo = index;
         const image = document.createElement('img');
-        image.src = galleryImage(index);
+        image.src = galleryImage(kind,index,true);
         image.alt = label;
+        image.loading = 'lazy';
+        image.decoding = 'async';
         image.style.objectPosition = `${[18,45,70,52,85][index % 5]}% center`;
         const caption = document.createElement('figcaption');
         caption.textContent = label;
@@ -506,19 +667,39 @@ function buildStory() {
   });
   feedbackIntro.inner.insertBefore(feedbackSummary, feedbackIntro.footer);
 
+  function paginateMessages(messages, maxChars = 210, maxCards = 2) {
+    const entries = [];
+    messages.forEach((text, index) => {
+      let remaining = text;
+      const parts = [];
+      while (remaining.length > maxChars) {
+        let split = remaining.lastIndexOf(' ', maxChars);
+        if (split < maxChars * .55) split = maxChars;
+        parts.push(remaining.slice(0, split));
+        remaining = remaining.slice(split);
+      }
+      parts.push(remaining);
+      parts.forEach((part, partIndex) => entries.push({ text: part, messageIndex: index, partIndex, partCount: parts.length }));
+    });
+    const pages = [];
+    for (let start = 0; start < entries.length; start += maxCards) pages.push(entries.slice(start, start + maxCards));
+    return pages;
+  }
+
   feedbackGroups.forEach(group => {
-    for (let start = 0; start < group.messages.length; start += 3) {
+    for (const pageEntries of paginateMessages(group.messages)) {
       const page = addStory(group.title, `Wall Sina · ${group.subtitle}`);
       const list = document.createElement('div');
       list.className = 'story-message-list';
-      group.messages.slice(start, start + 3).forEach((message, offset) => {
+      pageEntries.forEach(entry => {
         const note = document.createElement('div');
         note.className = 'story-message';
-        note.dataset.regiment = ['survey', 'garrison', 'police', 'training'][(start + offset) % 4];
+        note.dataset.regiment = ['survey', 'garrison', 'police', 'training'][entry.messageIndex % 4];
         const byline = document.createElement('small');
-        byline.textContent = `✳ ANONYMOUS · ${String(start + offset + 1).padStart(2, '0')} / ${String(group.messages.length).padStart(2, '0')}`;
+        const continuation = entry.partCount > 1 ? ` · ${entry.partIndex + 1}/${entry.partCount}` : '';
+        byline.textContent = `✳ ANONYMOUS · ${String(entry.messageIndex + 1).padStart(2, '0')} / ${String(group.messages.length).padStart(2, '0')}${continuation}`;
         const copy = document.createElement('span');
-        copy.textContent = message;
+        copy.textContent = entry.text;
         note.append(byline, copy);
         list.append(note);
       });
@@ -556,7 +737,7 @@ storyPages.forEach((page, index) => {
   screen.className = 'mobile-report-screen';
   const copy = page.cloneNode(true);
   const sectionName = copy.querySelector('.story-frame-top span').textContent;
-  screen.dataset.kind = copy.classList.contains('story-cover') ? 'cover' : copy.classList.contains('story-hero') ? 'hero' : copy.classList.contains('story-map') ? 'map' : copy.classList.contains('story-ending') ? 'ending' : copy.querySelector('.story-gallery') ? 'gallery' : copy.querySelector('.story-stats') ? 'stats' : copy.querySelector('.story-message-list') ? 'messages' : sectionName.includes('Misi') ? 'mission' : copy.querySelector('.story-info') ? 'briefing' : copy.classList.contains('story-member') ? 'profile' : 'notes';
+  screen.dataset.kind = copy.classList.contains('story-cover') ? 'cover' : copy.classList.contains('story-hero') ? 'hero' : copy.classList.contains('story-map') ? 'map' : copy.classList.contains('story-ending') ? 'ending' : copy.querySelector('.story-gallery') ? 'gallery' : copy.querySelector('.story-radar') ? 'chart' : copy.querySelector('.story-stats') ? 'stats' : copy.querySelector('.story-message-list') ? 'messages' : sectionName.includes('Misi') ? 'mission' : copy.querySelector('.story-info') ? 'briefing' : copy.classList.contains('story-member') ? 'profile' : 'notes';
   screen.dataset.chapter = sectionName.includes('Maria') ? 'maria' : sectionName.includes('Rose') ? 'rose' : sectionName.includes('Sina') ? 'sina' : 'expedition';
   if (screen.dataset.kind === 'hero') {
     const landscape = copy.querySelector('.story-image');
@@ -568,9 +749,11 @@ storyPages.forEach((page, index) => {
   }
   const regiments = { survey: 'wings-of-freedom.webp', garrison: 'garrison.png', police: 'military-police.png', training: 'training-corps.png' };
   const firstStoryMessage = copy.querySelector('.story-message');
+  const profileRegiment = coverRole.regiment === 'military-police' ? 'police' : coverRole.regiment;
   const regiment = (firstStoryMessage && firstStoryMessage.dataset.regiment) ||
     (screen.dataset.kind === 'map' || screen.dataset.kind === 'briefing' ? 'training' :
-     screen.dataset.kind === 'profile' || screen.dataset.chapter === 'sina' ? 'police' :
+     screen.dataset.kind === 'profile' || screen.dataset.kind === 'hero' || screen.dataset.kind === 'cover' ? profileRegiment :
+     screen.dataset.chapter === 'sina' ? 'police' :
      screen.dataset.chapter === 'rose' ? 'garrison' : 'survey');
   screen.dataset.regiment = regiment;
   copy.querySelector('.story-frame-top img').src = `assets/aot/${regiments[regiment]}`;
@@ -585,6 +768,14 @@ storyPages.forEach((page, index) => {
   sealLabel.textContent = screen.dataset.chapter === 'rose' ? 'WALL ROSE' : screen.dataset.chapter === 'sina' ? 'WALL SINA' : screen.dataset.chapter === 'maria' ? 'WALL MARIA' : 'EXPEDITION';
   seal.append(sealImage, sealLabel);
   copy.querySelector('.story-frame-inner').append(seal);
+  const footer = copy.querySelector('.story-footer');
+  const mapButton = document.createElement('button');
+  mapButton.type = 'button';
+  mapButton.className = 'mobile-map-link';
+  mapButton.dataset.route = 'map';
+  mapButton.setAttribute('aria-label', 'Kembali ke peta perjalanan');
+  mapButton.textContent = 'PETA ↗';
+  footer.insertBefore(mapButton, footer.lastElementChild);
   const artwork = document.createElement('div');
   artwork.className = 'report-screen-art';
   artwork.setAttribute('aria-hidden', 'true');
@@ -635,7 +826,7 @@ function openMobileGallery(event) {
   if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
   if (event.type === 'keydown') event.preventDefault();
   figure.focus({ preventScroll: true });
-  openPhoto(figure.dataset.gallery, Number(figure.dataset.photo));
+  openPhoto(figure.dataset.gallery, Number(figure.dataset.photo), true);
 }
 mobileReport.addEventListener('click', openMobileGallery);
 mobileReport.addEventListener('keydown', openMobileGallery);
@@ -647,7 +838,7 @@ document.addEventListener('click', event => {
     salute.textContent = active ? 'Beri salam Survey Corps' : 'Shinzou wo sasageyo!';
     return;
   }
-  const button = event.target.closest('.story-route');
+  const button = event.target.closest('.story-route, .mobile-map-link');
   if (!button) return;
   const route = button.dataset.route;
   if (button.closest('#mobile-report')) {

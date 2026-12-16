@@ -1,0 +1,25 @@
+{
+  "name": "uyux-wrapped-aot",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "db:init": "node --env-file-if-exists=.env.local scripts/init-db.js",
+    "db:create-account": "node --env-file-if-exists=.env.local scripts/create-account.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "pg-mem": "^3.0.14",
+    "vite": "^7.3.8"
+  }
+}
