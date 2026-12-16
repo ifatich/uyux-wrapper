@@ -1,11 +1,7 @@
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import AccessGate from './components/AccessGate.vue'
-import CoverSection from './components/CoverSection.vue'
 import AuthenticatedReport from './components/AuthenticatedReport.vue'
-import DesktopReport from './components/DesktopReport.vue'
-import MobileReport from './components/MobileReport.vue'
-import PhotoViewer from './components/PhotoViewer.vue'
 
 const state = ref('checking')
 const user = ref(null)
@@ -32,9 +28,9 @@ async function loadReport() {
 
 onMounted(async () => {
   if (localDemo) {
-    state.value = 'demo'
-    await nextTick()
-    await import('../script.js')
+    const { demoReport } = await import('./data/demo-report.js')
+    report.value = demoReport
+    state.value = 'report'
     return
   }
   try {
@@ -55,15 +51,6 @@ async function reportSignedOut() {
 </script>
 
 <template>
-  <template v-if="state === 'demo'">
-    <Teleport to="body">
-      <CoverSection />
-      <div class="progress" aria-hidden="true"><span></span></div>
-      <MobileReport />
-      <DesktopReport />
-      <PhotoViewer />
-    </Teleport>
-  </template>
-  <AuthenticatedReport v-else-if="state === 'report' && report" :report="report" @signed-out="reportSignedOut" />
+  <AuthenticatedReport v-if="state === 'report' && report" :report="report" @signed-out="reportSignedOut" />
   <AccessGate v-else :state="state" :user="user" :service-error="serviceError" :report-error="reportError" @signed-in="signedIn" @signed-out="accessSignedOut" @retry-report="loadReport" />
 </template>

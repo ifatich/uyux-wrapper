@@ -76,7 +76,7 @@ const feedbackGroups = [
     'Beri dirimu ruang mencoba tanpa harus langsung sempurna.',
     'Jangan lupa makan sebelum latihan manuver!'
   ]},
-  {number:'03', title:'UNTUK ARKA', subtitle:'PESAN DARI REKAN SEPERJALANAN', messages:[
+  {number:'03', audience:'personal', title:'UNTUK ARKA', subtitle:'PESAN DARI REKAN SEPERJALANAN', messages:[
     'Terima kasih sudah selalu menjaga semangat regu.',
     'Sampai jumpa di ekspedisi berikutnya, Arka!',
     'Satu misi lagi diselesaikan bersama. Hebat!',
@@ -94,8 +94,9 @@ const feedbackGroups = [
     'Shinzou wo sasageyo!'
   ]}
 ];
-const feedbackRoot = document.getElementById('feedback-messages');
 feedbackGroups.forEach(group => {
+  const feedbackRoot = document.getElementById(group.audience === 'personal' ? 'personal-feedback-messages' : 'team-feedback-messages');
+  if (!feedbackRoot) return;
   const section = document.createElement('section');
   section.className = 'transmission';
   const header = document.createElement('div'); header.className = 'transmission-heading';

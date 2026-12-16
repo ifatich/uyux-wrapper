@@ -1,6 +1,6 @@
 # UI/UX Wrapped 2026 — Beyond the Walls
 
-Mockup rapor tahunan AOT yang kini memakai Vue 3 dan Vite. Preview lokal memuat data contoh; rapor produksi direncanakan tampil setelah anggota masuk melalui API server.
+Rapor tahunan AOT memakai Vue 3 dan Vite. Preview lokal memakai data contoh dengan bentuk yang sama seperti respons API, sehingga layout dan nilai dapat ditinjau tanpa deploy.
 
 ## Menjalankan mockup
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Buka alamat Vite dengan parameter `?demo=1` untuk melihat mockup interaktif. Mode demo hanya tersedia saat development; parameter tersebut tidak membuka mockup atau data contoh pada build produksi.
+Buka alamat lokal yang dicetak Vite dengan parameter `?demo=1` untuk melihat rapor dengan data contoh. Mode ini memakai komponen desktop dan mobile yang sama dengan rapor setelah login. Ubah nilai contoh di `src/data/demo-report.js`; refresh browser untuk melihatnya. Mode demo hanya tersedia saat development dan tidak membuka data contoh pada build produksi.
 
 ## Login dan sumber data laporan
 
@@ -17,7 +17,7 @@ API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `H
 
 Spreadsheet Google menjadi sumber data rapor. Vercel membaca CSV kedua spreadsheet di server saat anggota meminta rapor, memakai cache proses selama satu menit, lalu membentuk section dari setiap kolom pertanyaan. Kolom baru otomatis tampil sebagai section tambahan. Email penilai tidak dikirim ke browser. Isi penilaian tidak disalin ke Neon; Neon hanya menyimpan akun, hash password, dan sesi.
 
-Tambahkan `REPORT_TEAM_SHEET_ID`, `REPORT_TEAM_SHEET_GID`, `REPORT_INDIVIDUAL_SHEET_ID`, dan `REPORT_INDIVIDUAL_SHEET_GID` sebagai environment variables Vercel. Untuk lokal, salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dan ID/GID kedua spreadsheet. Jangan commit file environment atau masukkan kredensial database ke URL publik.
+Tambahkan `REPORT_TEAM_SHEET_ID`, `REPORT_TEAM_SHEET_GID`, `REPORT_INDIVIDUAL_SHEET_ID`, dan `REPORT_INDIVIDUAL_SHEET_GID` sebagai environment variables Vercel. Untuk melihat nilai aktual dari spreadsheet di lokal, salin `.env.example` menjadi `.env.local`, isi `DATABASE_URL` dan ID/GID kedua spreadsheet, lalu jalankan `vercel dev` dan masuk dengan akun lokal. Jangan commit file environment atau masukkan kredensial database ke URL publik.
 
 Inisialisasi tabel pada database yang sudah dipilih:
 

@@ -402,7 +402,8 @@ body[data-theme="aot"] .transmission:nth-child(3) .message-item { background: #e
 body[data-theme="aot"] .message-item p { font-size: 14px; }
 body[data-theme="aot"] .message-item:nth-child(3n + 2) { transform: none; }
 
-body[data-theme="aot"] #feedback-messages { display: grid; gap: clamp(48px, 8vh, 100px); }
+body[data-theme="aot"] #team-feedback-messages,
+body[data-theme="aot"] #personal-feedback-messages { display: grid; gap: clamp(48px, 8vh, 100px); }
 body[data-theme="aot"] .transmission-collection { position: relative; padding-top: 26px; border-top: 3px solid #546c52; }
 body[data-theme="aot"] .transmission-collection--personal { border-color: #a84a34; }
 body[data-theme="aot"] .transmission-collection-heading { position: relative; max-width: 780px; margin: 0 0 34px; padding: 0 0 20px 24px; border-left: 8px solid #546c52; border-bottom: 1px solid #a99974; }
