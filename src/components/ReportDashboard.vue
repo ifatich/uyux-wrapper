@@ -243,19 +243,20 @@ function updateProgress(event) {
 
         <template v-else-if="page.type === 'hero'">
           <div class="mobile-hero-copy">
-            <span class="wall-tab">SURVEY CORPS · EXPEDITION RECORD</span>
-            <img class="mobile-hero-wordmark" src="/assets/aot/anime-wordmark.svg" alt="Attack on Titan">
+            <div class="hero-poster-header"><img class="mobile-hero-wordmark" src="/assets/aot/anime-wordmark.svg" alt="Attack on Titan"><span>EXPEDITION<br>RECORD / {{ report.year || 2026 }}</span></div>
             <h1>BEYOND<br><em>THE WALLS.</em></h1>
             <span class="mobile-hero-record">UI/UX WRAPPED {{ report.year || 2026 }} · EXPEDITION LOG / PERSONAL FILE</span>
             <p>Setiap tim punya cerita. Ini adalah rekaman perjalanan, pencapaian, dan orang-orang yang berjalan bersamamu pada {{ report.year || 2026 }}.</p>
-            <span class="mobile-hero-recipient">{{ page.name }} <i>✦</i> {{ page.roleLabel }}</span>
-            <button class="mobile-hero-map-link" type="button" @click="jumpTo('mobile-map')">BUKA PETA <span>↘</span></button>
+            <div class="hero-poster-actions"><span class="mobile-hero-recipient"><small>PERSONNEL FILE</small><b>{{ page.name }}</b><i>{{ page.roleLabel }}</i></span><button class="mobile-hero-map-link" type="button" @click="jumpTo('mobile-map')">BUKA<br>PETA <span>↘</span></button></div>
           </div>
           <div class="mobile-hero-art">
             <img class="mobile-hero-landscape" src="/assets/aot/wall-city-landscape.png" alt="Lanskap kota di balik tembok">
             <img class="mobile-hero-person" src="/assets/aot/dummy-scout.webp" :alt="`Potret ilustrasi Survey Corps untuk ${page.name}`" @error="onImageError">
+            <span class="hero-art-index" aria-hidden="true">WALL MARIA<br><b>01 / 03</b></span>
+            <span class="hero-art-seal" aria-hidden="true">DEDICATE<br>YOUR HEART <b>✦</b></span>
             <span class="mobile-hero-stamp">{{ report.year || 2026 }} · SURVEY CORPS</span>
             <img class="mobile-hero-emblem" :src="page.emblem" alt="Lambang pasukan">
+            <img class="hero-titan-sticker" src="/assets/titan-sticker.webp" alt="" aria-hidden="true">
           </div>
           <div class="mobile-hero-marquee" aria-hidden="true">BEYOND THE WALLS <i>✦</i> {{ page.roleLabel }} <i>✦</i> THE {{ report.year || 2026 }} EXPEDITION</div>
           <div class="page-footer"><span>JURNAL EKSPEDISI · {{ page.name.toUpperCase() }}</span><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
@@ -618,6 +619,59 @@ function updateProgress(event) {
   .mobile-hero-record{padding-top:6px;border-top:1px solid #765832;color:#453722;font:700 7px/1.4 'IBM Plex Mono',monospace;letter-spacing:.06em}
   .mobile-hero-map-link{align-self:start;display:inline-flex;justify-content:space-between;gap:28px;padding:8px 11px;border:1px solid #2e251c;background:#a8432d;color:#fff1cf;box-shadow:3px 3px 0 #30251b;font:700 8px 'IBM Plex Mono',monospace}
   .page-hero .page-footer{color:#30281c;border-color:#80623c}
+  .page-hero{background-image:radial-gradient(#8c632e66 1px,transparent 1px),repeating-linear-gradient(155deg,transparent 0 72px,rgba(255,231,167,.26) 73px 94px);background-size:5px 5px,auto}
+  .page-hero .page-inner:before{position:absolute;right:-65px;top:10%;width:195px;height:195px;border:2px solid rgba(89,59,29,.25);border-radius:50%;box-shadow:0 0 0 14px rgba(255,231,167,.13),0 0 0 15px rgba(89,59,29,.2);content:'';pointer-events:none}
+  .mobile-hero-copy{position:relative}
+  .mobile-hero-copy:after{position:absolute;right:3px;top:5px;content:'NO. 001 / 2026';color:#523d24;font:700 7px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+  .mobile-hero-art{border:3px solid #29251c;outline:1px solid #f0d290;outline-offset:-7px;box-shadow:5px 5px 0 #352819}
+  .mobile-hero-art:before{position:absolute;z-index:2;inset:10px;content:'';border:1px solid rgba(246,220,162,.42);pointer-events:none}
+  .hero-art-index{position:absolute;z-index:3;left:12px;top:12px;padding:6px 8px;background:#203a2c;color:#f8e5b8;font:700 7px/1.4 'IBM Plex Mono',monospace;letter-spacing:.08em;box-shadow:2px 3px 0 #17251c}
+  .hero-art-index b{color:#efc86f;font-size:10px}
+  .hero-art-seal{position:absolute;z-index:2;right:12px;bottom:15%;display:grid;place-items:center;width:58px;height:58px;border:2px double #f4d494;border-radius:50%;background:#203a2cdd;color:#f8e5b8;font:700 6px/1.3 'IBM Plex Mono',monospace;text-align:center;transform:rotate(-12deg)}
+  .hero-art-seal b{font-size:14px;color:#e1ad55}
+  .hero-titan-sticker{position:absolute;z-index:3;right:5px;bottom:4px;width:clamp(72px,25%,115px);max-height:30%;object-fit:contain;object-position:right bottom;filter:drop-shadow(2px 3px 0 #30251b)}
+  .mobile-hero-emblem{padding:4px;background:#203a2c;border:1px solid #e2c380;box-sizing:content-box}
+  .page-hero .page-inner{gap:8px}
+  .mobile-hero-copy{display:flex;flex-direction:column;gap:clamp(5px,1vh,9px);padding:0}
+  .mobile-hero-copy:after{display:none}
+  .hero-poster-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 5px;border-bottom:2px solid #30271d}
+  .hero-poster-header>span{color:#3d3220;font:700 7px/1.5 'IBM Plex Mono',monospace;text-align:right;letter-spacing:.08em}
+  .mobile-hero-wordmark{width:clamp(105px,31vw,135px);padding:4px 6px}
+  .mobile-hero-copy h1{font-size:clamp(44px,13.5vw,62px);line-height:.76;letter-spacing:-.04em;transform:rotate(-1deg);transform-origin:left center;margin:3px 0}
+  .mobile-hero-record{padding:5px 0;border-top:1px solid #765832;border-bottom:1px solid #765832;font-size:7px}
+  .mobile-hero-copy>p{font-size:clamp(11px,3vw,13px);line-height:1.35;max-width:34em}
+  .hero-poster-actions{display:flex;align-items:stretch;gap:8px}
+  .mobile-hero-recipient{display:grid;flex:1;min-width:0;gap:2px;padding:6px 9px;border-left:4px solid #a8432d;background:#20382b;line-height:1.1}
+  .mobile-hero-recipient small{font-size:6px;color:#e6c78a}.mobile-hero-recipient b{overflow:hidden;font:800 clamp(14px,4.2vw,19px)/1 'Barlow Condensed','Impact',sans-serif;text-overflow:ellipsis;white-space:nowrap}.mobile-hero-recipient i{font-size:6px;letter-spacing:.05em}
+  .mobile-hero-map-link{flex:none;align-self:stretch;align-items:center;gap:12px;padding:7px 10px;text-align:left;line-height:1.2}
+  .mobile-hero-art{min-height:120px;flex:1 1 0}
+  .mobile-hero-marquee{flex:none;padding:5px 0}
+  /* The opening screen reads as a single theatrical poster. */
+  .page-hero{padding:0;background:#1b3025}
+  .page-hero .page-inner{position:relative;width:100%;height:100vh;height:100svh;overflow:hidden;display:block}
+  .page-hero .mobile-hero-art{position:absolute;inset:0;width:100%;height:100%;min-height:0;border:0;outline:0;box-shadow:none}
+  .page-hero .mobile-hero-art:before{inset:10px;border:1px solid rgba(245,213,149,.65);z-index:4}
+  .page-hero .mobile-hero-art:after{z-index:2;background:linear-gradient(180deg,rgba(17,31,23,.78) 0%,rgba(19,31,23,.12) 27%,rgba(19,30,23,.03) 46%,rgba(20,30,23,.76) 68%,#17281f 100%)}
+  .page-hero .mobile-hero-landscape{z-index:0;filter:saturate(.8) brightness(.84)}
+  .page-hero .mobile-hero-person{z-index:1;inset:auto 3% 16%;width:94%;height:67%;object-position:center bottom}
+  .page-hero .mobile-hero-copy{position:absolute;z-index:5;inset:0;display:block;padding:25px 24px 20px;pointer-events:none}
+  .page-hero .hero-poster-header{position:absolute;top:26px;left:25px;right:25px;border-color:#ead39d80}
+  .page-hero .hero-poster-header>span{color:#f8e5b9}
+  .page-hero .mobile-hero-wordmark{width:128px;background:#f7e7c1}
+  .page-hero .mobile-hero-copy h1{position:absolute;left:24px;right:20px;bottom:22%;margin:0;font-size:clamp(56px,17vw,84px);line-height:.76;color:#f9edce;text-shadow:3px 4px 0 #1a241a,5px 6px 0 #a8432d;transform:rotate(-2deg)}
+  .page-hero .mobile-hero-copy h1 em{color:#efc776;-webkit-text-stroke:1px #1a241a;text-shadow:3px 4px 0 #1a241a}
+  .page-hero .mobile-hero-record{position:absolute;top:88px;left:25px;right:25px;border-color:#e8cc9155;color:#f5dfac;font-size:7px}
+  .page-hero .mobile-hero-copy>p{position:absolute;left:25px;right:25px;bottom:16%;max-width:310px;color:#fff1d0;font-size:11px;line-height:1.35;text-shadow:0 2px 4px #101b15}
+  .page-hero .hero-poster-actions{position:absolute;left:25px;right:25px;bottom:6%;pointer-events:auto}
+  .page-hero .mobile-hero-recipient{background:rgba(29,48,36,.9);border-color:#e7bd70}
+  .page-hero .mobile-hero-map-link{background:#a8432d;border-color:#f2d291;box-shadow:3px 3px 0 #101a13}
+  .page-hero .mobile-hero-marquee{display:none}
+  .page-hero .page-footer{position:absolute;z-index:5;bottom:12px;left:25px;right:25px;margin:0;padding-top:5px;border-color:#d4bc8666;color:#efdaa9;font-size:6px}
+  .page-hero .hero-art-index{top:122px;left:25px}
+  .page-hero .mobile-hero-emblem{z-index:4;top:121px;right:25px}
+  .page-hero .hero-art-seal{right:25px;bottom:37%}
+  .page-hero .hero-titan-sticker{right:15px;bottom:14%;width:76px}
+  .page-hero .mobile-hero-stamp{left:26px;bottom:37%;z-index:4}
   .page-closing{background:linear-gradient(105deg,rgba(20,37,30,.93),rgba(24,42,28,.83)),url('/assets/aot/season-one-visual.jpg') center 58%/cover}
   .page-closing:after{background-image:none}
   .page-closing .page-inner{justify-content:space-between}
@@ -631,6 +685,33 @@ function updateProgress(event) {
   .closing-actions{justify-content:flex-start;margin-top:clamp(18px,4vh,36px)}
   .closing-actions>span{flex-basis:100%;text-align:left}
   .page-closing .page-footer{flex:none;margin-top:0}
+}
+@media(max-width:700px){
+  .page-hero:before,.page-map:before,.page-metrics:before,.page-photos:before,.page-profile:before,.page-journey:before,.page-closing:before{display:none}
+  .page-hero,.page-map,.page-metrics,.page-photos,.page-profile,.page-journey,.page-closing{border-bottom:0}
+  .page-hero .mobile-hero-art:before{display:none}
+  .page-profile{background:linear-gradient(180deg,rgba(21,36,27,.8),rgba(24,36,27,.32) 40%,rgba(24,36,27,.92)),url('/assets/aot/wall-city-landscape.png') center/cover}
+  .page-profile .page-inner{gap:8px}
+  .mobile-profile-dossier{position:relative;z-index:3;align-items:center;border-bottom:1px solid #ead39d88;padding:4px 0 10px}
+  .mobile-profile-crest{width:36px;height:44px}
+  .mobile-profile-content{position:relative;isolation:isolate;justify-content:flex-end;gap:10px;padding:12px 0;overflow:hidden}
+  .mobile-profile-content:after{position:absolute;z-index:-1;inset:30% 0 0;content:'';background:linear-gradient(180deg,transparent,#192b20e8 78%);pointer-events:none}
+  .mobile-profile-content>span,.mobile-profile-content h2,.mobile-profile-content>p{position:relative;z-index:2}
+  .mobile-profile-content h2{font-size:clamp(48px,14vw,72px);text-shadow:3px 4px 0 #17261c,5px 6px 0 #a8432d;transform:rotate(-1deg);transform-origin:left}
+  .mobile-profile-content>p{align-self:flex-start;background:#20382be8;padding:8px 10px;border:0;border-left:4px solid #e5bc72}
+  .mobile-profile-portrait{position:absolute;z-index:-2;inset:0;width:100%;height:100%;border:0;background:none;box-shadow:none}
+  .mobile-profile-portrait img{object-position:center bottom}
+  .mobile-profile-portrait>span{left:8px;top:12px;bottom:auto;align-self:start;transform:rotate(-3deg)}
+  .page-journey{background-image:linear-gradient(150deg,#1b3025e8,#344d3de0),url('/assets/aot/season-one-visual.jpg');color:#f8e9c5}
+  .page-journey .page-heading{border-color:#d8bf8a88}
+  .page-journey .page-heading h2{color:#fff0cf;text-shadow:2px 3px 0 #182a20}
+  .page-journey .page-heading h2 em{color:#edc274}
+  .page-journey .page-footer{color:#e8d3a5;border-color:#d8bf8a88}
+  .journey-card{border:0;outline:0;box-shadow:4px 4px 0 #14251caa;padding:10px 14px;border-left:5px solid #ad4a31}
+  .journey-card--lead{background:#efd090}.journey-card--summary{background:#c8d4b5;border-left-color:#395f45}
+  .journey-card h3{color:#21362a}.journey-card>span{letter-spacing:.1em}
+  .page-closing h2{transform:rotate(-2deg);transform-origin:left;text-shadow:3px 4px 0 #14251d,5px 6px 0 #9e422e}
+  .page-closing .page-kicker{display:inline-block;padding:7px 10px;background:#a8432d;color:#fff1d0;box-shadow:3px 3px 0 #14251d}
 }
 @keyframes wall-drift{to{transform:translate3d(8px,-10px,0) rotate(3deg)}}
 .photo-lightbox{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(12,20,15,.94)}
