@@ -406,10 +406,6 @@ body[data-theme="aot"] #team-feedback-messages,
 body[data-theme="aot"] #personal-feedback-messages { display: grid; gap: clamp(48px, 8vh, 100px); }
 body[data-theme="aot"] .transmission-collection { position: relative; padding-top: 26px; border-top: 3px solid #546c52; }
 body[data-theme="aot"] .transmission-collection--personal { border-color: #a84a34; }
-body[data-theme="aot"] .transmission-collection-heading { position: relative; max-width: 780px; margin: 0 0 34px; padding: 0 0 20px 24px; border-left: 8px solid #546c52; border-bottom: 1px solid #a99974; }
-body[data-theme="aot"] .transmission-collection--personal .transmission-collection-heading { border-left-color: #a84a34; }
-body[data-theme="aot"] .transmission-collection-heading h3 { margin: 12px 0 8px; font: 900 clamp(40px, 5vw, 72px)/.88 var(--heading); text-transform: uppercase; letter-spacing: -.02em; color: #27352a; }
-body[data-theme="aot"] .transmission-collection-heading p { max-width: 540px; margin: 0; color: #5b604e; font-size: 14px; line-height: 1.6; }
 body[data-theme="aot"] .transmission-stack { display: grid; gap: 44px; }
 body[data-theme="aot"] .transmission-collection--personal .message-item { background: #f2e2c4; border-left-color: #a84a34; }
 

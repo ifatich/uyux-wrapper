@@ -101,8 +101,8 @@ function renderGallery(selector, items, fallbackLabel) {
 
 function renderMessages(report) {
   const collections = [
-    { id: 'team', root: '#team-feedback-messages', wall: 'WALL MARIA', title: 'PESAN UNTUK TIM', description: 'Masukan bersama yang dihimpun dari evaluasi pasukan.', sections: report.team?.sections || [] },
-    { id: 'personal', root: '#personal-feedback-messages', wall: 'WALL SINA', title: 'PESAN PERSONAL UNTUKMU', description: `Apresiasi dan saran yang ditujukan khusus untuk ${report.profile?.displayName || 'anggota ini'}.`, sections: report.personal?.sections || [] }
+    { id: 'team', root: '#team-feedback-messages', sections: report.team?.sections || [] },
+    { id: 'personal', root: '#personal-feedback-messages', sections: report.personal?.sections || [] }
   ]
   collections.forEach(collection => {
     const root = document.querySelector(collection.root)
@@ -114,16 +114,6 @@ function renderMessages(report) {
     if (!sections.length) return
     const group = document.createElement('section')
     group.className = `transmission-collection transmission-collection--${collection.id} reveal in-view`
-    const header = document.createElement('header')
-    header.className = 'transmission-collection-heading'
-    const kicker = document.createElement('span')
-    kicker.className = 'micro'
-    kicker.textContent = `${collection.wall} / TRANSMISSION ARCHIVE`
-    const title = document.createElement('h3')
-    title.textContent = collection.title
-    const description = document.createElement('p')
-    description.textContent = collection.description
-    header.append(kicker, title, description)
     const stack = document.createElement('div')
     stack.className = 'transmission-stack'
     sections.forEach((section, sectionIndex) => {
@@ -156,7 +146,7 @@ function renderMessages(report) {
       transmission.append(heading, grid)
       stack.append(transmission)
     })
-    group.append(header, stack)
+    group.append(stack)
     root.append(group)
   })
 }
