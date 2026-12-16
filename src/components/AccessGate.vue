@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from 'vue'
 
-const props = defineProps({ state: { type: String, required: true }, user: { type: Object, default: null }, serviceError: { type: Boolean, default: false } })
-const emit = defineEmits(['signed-in', 'signed-out'])
+const props = defineProps({ state: { type: String, required: true }, user: { type: Object, default: null }, serviceError: { type: Boolean, default: false }, reportError: { type: String, default: '' } })
+const emit = defineEmits(['signed-in', 'signed-out', 'retry-report'])
 const loginId = ref('')
 const password = ref('')
 const busy = ref(false)
@@ -57,8 +57,9 @@ async function signOut() {
           </template>
           <template v-else-if="state === 'waiting'">
             <span class="access-label">PERSONNEL FILE / {{ user?.role === 'member' ? 'ANGGOTA' : user?.role }}</span>
-            <h2>Rapor belum tersedia.</h2>
-            <p>Silakan kembali setelah rapormu disiapkan.</p>
+            <h2>Rapor belum terbuka.</h2>
+            <p>{{ reportError || 'Data rapor sedang dibaca dari spreadsheet.' }}</p>
+            <button type="button" :disabled="busy" @click="emit('retry-report')">Coba lagi ↻</button>
             <button type="button" :disabled="busy" @click="signOut">Keluar ↗</button>
           </template>
           <form v-else @submit.prevent="signIn">

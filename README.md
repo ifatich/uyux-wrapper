@@ -11,11 +11,13 @@ npm run dev
 
 Buka alamat Vite dengan parameter `?demo=1` untuk melihat mockup interaktif. Mode demo hanya tersedia saat development; parameter tersebut tidak membuka mockup atau data contoh pada build produksi.
 
-## Fondasi akses privat
+## Login dan sumber data laporan
 
-API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `HttpOnly`, `Secure`, serta `SameSite=Strict`. Anggota masuk dengan ID dan password, tanpa email. Browser tidak menerima password atau token sesi. Endpoint rapor mengambil pemilik dari sesi dan selalu mencari rapor milik akun itu; ID dari query tidak dipakai untuk menentukan pemilik.
+API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `HttpOnly`, `Secure`, serta `SameSite=Strict`. Anggota masuk dengan ID dan password, tanpa email. Browser tidak menerima password atau token sesi. Endpoint rapor mengambil pemilik dari sesi dan membentuk rapor untuk akun itu; ID dari query tidak dipakai untuk menentukan pemilik.
 
-Siapkan PostgreSQL terkelola untuk deployment Vercel, lalu masukkan `DATABASE_URL` sebagai environment variable rahasia di Vercel. Untuk pengembangan lokal, salin `.env.example` menjadi `.env.local` dan isi connection string pribadi. Jangan commit file environment atau masukkan kredensial ke URL publik.
+Spreadsheet Google menjadi sumber data rapor. Vercel membaca CSV kedua spreadsheet di server saat anggota meminta rapor, memakai cache proses selama satu menit, lalu membentuk section dari setiap kolom pertanyaan. Kolom baru otomatis tampil sebagai section tambahan. Email penilai tidak dikirim ke browser. Isi penilaian tidak disalin ke Neon; Neon hanya menyimpan akun, hash password, dan sesi.
+
+Tambahkan `REPORT_TEAM_SHEET_ID`, `REPORT_TEAM_SHEET_GID`, `REPORT_INDIVIDUAL_SHEET_ID`, dan `REPORT_INDIVIDUAL_SHEET_GID` sebagai environment variables Vercel. Untuk lokal, salin `.env.example` menjadi `.env.local`, lalu isi `DATABASE_URL` dan ID/GID kedua spreadsheet. Jangan commit file environment atau masukkan kredensial database ke URL publik.
 
 Inisialisasi tabel pada database yang sudah dipilih:
 
@@ -29,7 +31,7 @@ Buat tiap akun secara manual di terminal interaktif. ID, nama, role, dan passwor
 npm run db:create-account
 ```
 
-Role yang didukung: `designer`, `researcher`, `illustrator`, `engineer`, dan `member` sebagai role awal sebelum penugasan diketahui. Gunakan password unik minimal 15 karakter. Skrip `npm run db:bootstrap-team` membuat akun anggota awal dan mencetak password unik satu kali; simpan serta bagikan kredensial itu dengan aman. Skrip tidak menyimpan email. Belum ada data rapor yang diisi otomatis. Setelah service dan database dikonfigurasi, jalankan `vercel dev` untuk menguji API lokal, atau gunakan deployment Preview Vercel. Akun masuk saat ini akan mendapat pesan bahwa rapornya belum tersedia sampai data rapor diintegrasikan.
+Role yang didukung: `designer`, `researcher`, `illustrator`, `engineer`, dan `member` sebagai role awal sebelum penugasan diketahui. Gunakan password unik minimal 15 karakter. Skrip `npm run db:bootstrap-team` membuat akun anggota awal dan mencetak password unik satu kali; simpan serta bagikan kredensial itu dengan aman. Skrip tidak menyimpan email. Untuk melihat data dari spreadsheet lokal, isi kedua ID/GID dan jalankan `vercel dev`.
 
 ## Pemeriksaan lokal
 

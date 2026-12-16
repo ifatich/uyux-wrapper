@@ -1,6 +1,7 @@
 import { getPool } from '../server/database.js'
 import { createAuthService } from '../server/auth-service.js'
 import { json, tokenFrom } from '../server/http.js'
+import { reportForMember } from '../server/sheets-report.js'
 
 export function createReportHandler(pool) {
   const service = createAuthService(pool)
@@ -9,7 +10,7 @@ export function createReportHandler(pool) {
     try {
       const user = await service.session(tokenFrom(request))
       if (!user) return json({ error: 'Unauthorized' }, 401)
-      const report = await service.reportFor(user)
+      const report = await reportForMember(user)
       return report === null ? json({ error: 'Rapor belum tersedia.' }, 404) : json({ report })
     } catch { return json({ error: 'Layanan rapor belum tersedia.' }, 503) }
   }
