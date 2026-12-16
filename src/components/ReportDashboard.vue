@@ -244,9 +244,12 @@ function updateProgress(event) {
         <template v-else-if="page.type === 'hero'">
           <div class="mobile-hero-copy">
             <span class="wall-tab">SURVEY CORPS · EXPEDITION RECORD</span>
+            <img class="mobile-hero-wordmark" src="/assets/aot/anime-wordmark.svg" alt="Attack on Titan">
             <h1>BEYOND<br><em>THE WALLS.</em></h1>
+            <span class="mobile-hero-record">UI/UX WRAPPED {{ report.year || 2026 }} · EXPEDITION LOG / PERSONAL FILE</span>
             <p>Setiap tim punya cerita. Ini adalah rekaman perjalanan, pencapaian, dan orang-orang yang berjalan bersamamu pada {{ report.year || 2026 }}.</p>
             <span class="mobile-hero-recipient">{{ page.name }} <i>✦</i> {{ page.roleLabel }}</span>
+            <button class="mobile-hero-map-link" type="button" @click="jumpTo('mobile-map')">BUKA PETA <span>↘</span></button>
           </div>
           <div class="mobile-hero-art">
             <img class="mobile-hero-landscape" src="/assets/aot/wall-city-landscape.png" alt="Lanskap kota di balik tembok">
@@ -604,6 +607,17 @@ function updateProgress(event) {
   .score-field-notes p{margin:0;color:#384334;font-size:8px;line-height:1.3}
 }
 @media(max-width:700px){
+  .page-hero{background-color:#e7ac55;background-image:radial-gradient(#8c632e66 1px,transparent 1px);background-size:5px 5px;color:#241e17}
+  .page-hero:after{background-image:none}
+  .page-hero .page-inner{gap:7px}
+  .mobile-hero-copy{gap:7px;padding-top:4px}
+  .mobile-hero-wordmark{display:block;width:120px;height:auto;padding:5px 7px;border:1px solid #493523;background:#fff0c8;box-shadow:3px 3px 0 #403024;transform:rotate(-2deg)}
+  .mobile-hero-copy h1{font-size:clamp(46px,13vw,65px);color:#211b17;text-shadow:2px 3px 0 #f4d38b}
+  .mobile-hero-copy h1 em{color:#fff0c8;-webkit-text-stroke:1px #30261d;text-shadow:3px 4px 0 #30261d}
+  .mobile-hero-copy>p{color:#2b241b;text-shadow:none}
+  .mobile-hero-record{padding-top:6px;border-top:1px solid #765832;color:#453722;font:700 7px/1.4 'IBM Plex Mono',monospace;letter-spacing:.06em}
+  .mobile-hero-map-link{align-self:start;display:inline-flex;justify-content:space-between;gap:28px;padding:8px 11px;border:1px solid #2e251c;background:#a8432d;color:#fff1cf;box-shadow:3px 3px 0 #30251b;font:700 8px 'IBM Plex Mono',monospace}
+  .page-hero .page-footer{color:#30281c;border-color:#80623c}
   .page-closing{background:linear-gradient(105deg,rgba(20,37,30,.93),rgba(24,42,28,.83)),url('/assets/aot/season-one-visual.jpg') center 58%/cover}
   .page-closing:after{background-image:none}
   .page-closing .page-inner{justify-content:space-between}
