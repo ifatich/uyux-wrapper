@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 
 const props = defineProps({ report: { type: Object, default: null } })
-const emit = defineEmits(['signed-out'])
+const emit = defineEmits(['signed-out', 'show-cover'])
 
 const roleDetails = {
   designer: ['Designer', 'Military Police', 'military-police.png'],
@@ -419,7 +419,7 @@ onMounted(() => { if (props.report) populateReport(props.report) })
 <section class="closing"><div class="closing-inner reveal"><span class="micro">END OF FILE / BEGINNING OF MORE</span><div class="closing-star">✳</div><h2>SERU <br><em>BANGET,</em><br>KAN?</h2><p>Terima kasih sudah menjelajah bersama pasukan. Sampai bertemu di ekspedisi berikutnya! 🚀</p><div class="scout-salute" hidden>
   <button type="button" aria-pressed="false"><img src="assets/aot/wings-of-freedom.webp" alt=""> <span>Beri salam Survey Corps</span></button>
   <p role="status"></p>
-</div><div class="closing-action"><span>SEE YOU ON WRAPPED 2026!</span><a href="#top">BACK TO TOP ↑</a></div></div><footer><span>UI/UX WRAPPED 2026 / SURVEY CORPS</span><span>ARKA PRADANA — PERSONAL FILE</span></footer></section>
+</div><div class="closing-action"><span>SEE YOU ON WRAPPED 2026!</span><a href="#cover" @click.prevent="emit('show-cover')">BACK TO COVER ↑</a></div></div><footer><span>UI/UX WRAPPED 2026 / SURVEY CORPS</span><span>ARKA PRADANA — PERSONAL FILE</span></footer></section>
 </main>
 <button v-if="report" class="live-signout" type="button" @click="emit('signed-out')">KELUAR DARI RAPOR ↗</button>
 </template>

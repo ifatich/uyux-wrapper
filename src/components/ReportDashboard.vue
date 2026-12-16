@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 
-const props = defineProps({ report: { type: Object, required: true } })
-const emit = defineEmits(['signed-out'])
+const props = defineProps({ report: { type: Object, required: true }, showCover: { type: Boolean, default: true } })
+const emit = defineEmits(['signed-out', 'show-cover'])
 const scrollProgress = ref(0)
 
 const emblems = [
@@ -19,7 +19,7 @@ function splitItems(items, size = 3) {
 }
 
 const pages = computed(() => {
-  const result = [{ id: 'cover', type: 'cover', wall: 'cover' }]
+  const result = props.showCover ? [{ id: 'cover', type: 'cover', wall: 'cover' }] : []
   const team = props.report.team || { scores: [], sections: [] }
   const personal = props.report.personal || { scores: [], sections: [], responseCount: 0, photos: [] }
   result.push({ id: 'team-scores', type: 'metrics', wall: 'maria', kicker: 'WALL MARIA · RAPOR TIM', title: 'Kekuatan pasukan', scores: team.scores || [], average: team.average, responseCount: team.respondentCount || 0, group: 'TEAM' })
@@ -109,7 +109,7 @@ function updateProgress(event) {
           <span class="page-kicker">END OF FILE / BEGINNING OF MORE</span>
           <h2>SAMPAI<br><em>EKSPEDISI</em><br>BERIKUTNYA.</h2>
           <p>Terima kasih sudah berjalan bersama pasukan. Simpan momen ini, lalu terus bergerak.</p>
-          <div class="closing-actions"><a href="#report-cover">KEMBALI KE COVER ↑</a><button type="button" @click="emit('signed-out')">KELUAR DARI RAPOR ↗</button></div>
+          <div class="closing-actions"><button type="button" @click="emit('show-cover')">KEMBALI KE COVER ↑</button><button type="button" @click="emit('signed-out')">KELUAR DARI RAPOR ↗</button></div>
           <div class="page-footer"><span>UI/UX WRAPPED · {{ report.year || 2026 }}</span><span>{{ page.pageNumber }} / {{ page.pageCount }}</span></div>
         </template>
 
