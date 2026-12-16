@@ -53,6 +53,6 @@ function showCover() {
 @media (max-width: 700px) {
   .live-desktop { display: none; }
   .live-mobile { display: block; }
-  .cover-return-control { top: 8px; left: 10px; padding: 7px 9px; font-size: 8px; }
+  .cover-return-control { display: none; }
 }
 </style>

@@ -1,9 +1,29 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({ report: { type: Object, required: true }, showCover: { type: Boolean, default: true } })
 const emit = defineEmits(['signed-out', 'show-cover'])
 const scrollProgress = ref(0)
+const activePhoto = ref(null)
+const saluted = ref(false)
+const viewportHeight = ref(typeof window === 'undefined' ? 800 : window.innerHeight)
+const viewportWidth = ref(typeof window === 'undefined' ? 390 : window.innerWidth)
+
+function updateViewportSize() {
+  viewportHeight.value = window.visualViewport?.height || window.innerHeight
+  viewportWidth.value = window.visualViewport?.width || window.innerWidth
+}
+
+onMounted(() => {
+  updateViewportSize()
+  window.addEventListener('resize', updateViewportSize, { passive: true })
+  window.visualViewport?.addEventListener('resize', updateViewportSize, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateViewportSize)
+  window.visualViewport?.removeEventListener('resize', updateViewportSize)
+})
 
 const emblems = [
   '/assets/aot/wings-of-freedom.webp',
@@ -12,9 +32,32 @@ const emblems = [
   '/assets/aot/training-corps.png'
 ]
 
-function splitItems(items, size = 3) {
+function estimatedResponseCardHeight(item) {
+  const charactersPerLine = Math.max(24, Math.floor((viewportWidth.value - 126) / 7.8))
+  const lineCount = Math.max(1, Math.ceil(String(item.text || '').length / charactersPerLine))
+  return String(item.text || '').length <= 35 ? 82 : 94 + Math.min(12, lineCount) * 21
+}
+
+function splitResponseItems(items) {
   const groups = []
-  for (let index = 0; index < items.length; index += size) groups.push(items.slice(index, index + size))
+  const cardArea = Math.max(260, viewportHeight.value - 282)
+  const gap = 10
+  let current = []
+  let currentHeight = 0
+
+  for (const item of items) {
+    const itemHeight = estimatedResponseCardHeight(item)
+    const nextHeight = currentHeight + (current.length ? gap : 0) + itemHeight
+    if (current.length && nextHeight > cardArea) {
+      groups.push(current)
+      current = []
+      currentHeight = 0
+    }
+    currentHeight += (current.length ? gap : 0) + itemHeight
+    current.push(item)
+  }
+
+  if (current.length) groups.push(current)
   return groups
 }
 
@@ -22,48 +65,142 @@ const pages = computed(() => {
   const result = props.showCover ? [{ id: 'cover', type: 'cover', wall: 'cover' }] : []
   const team = props.report.team || { scores: [], sections: [] }
   const personal = props.report.personal || { scores: [], sections: [], responseCount: 0, photos: [] }
-  result.push({ id: 'team-scores', type: 'metrics', wall: 'maria', kicker: 'WALL MARIA · RAPOR TIM', title: 'Kekuatan pasukan', scores: team.scores || [], average: team.average, responseCount: team.respondentCount || 0, group: 'TEAM' })
+  const teamSections = team.sections || []
+  const personalSections = personal.sections || []
+  const name = props.report.profile?.displayName || personal.targetName || 'Anggota Survey Corps'
+  const roleLabels = { designer: 'DESIGNER · MILITARY POLICE', researcher: 'RESEARCHER · GARRISON', illustrator: 'ILLUSTRATOR · TRAINING CORPS', engineer: 'ENGINEER · SURVEY CORPS', member: 'ANGGOTA SURVEY CORPS' }
+  const roleLabel = roleLabels[props.report.profile?.role] || 'ANGGOTA SURVEY CORPS'
+  const teamPhotos = teamSections.filter(section => section.kind === 'photos').flatMap(section => section.items || [])
+  const personalPhotos = Array.isArray(personal.photos)
+    ? personal.photos
+    : personalSections.filter(section => section.kind === 'photos').flatMap(section => section.items || [])
+  const teamMessages = teamSections.filter(section => section.kind === 'responses' && section.items?.length)
+  const personalMessages = personalSections.filter(section => section.kind === 'responses' && section.items?.length)
 
-  function appendSections(sections, wall, group) {
-    for (const section of sections || []) {
+  // Keep the same editorial order as DesktopReport: hero, map, briefing,
+  // team report and moments, team messages, personal file/report/journey,
+  // personal messages and archive, then the closing.
+  result.push({ id: 'hero', anchor: 'mobile-hero', type: 'hero', wall: 'cover', name, roleLabel })
+  result.push({ id: 'expedition-map', anchor: 'mobile-map', type: 'map', wall: 'maria', personalMessageAnchor: personalMessages.length ? 'personal-messages' : 'personal-moments' })
+  result.push({
+    id: 'briefing', anchor: 'mobile-briefing', type: 'briefing', wall: 'maria',
+    commanderMessage: teamMessages[0]?.items?.[0]?.text || `Catatan ekspedisi ${props.report.year || 2026} merangkum pencapaian, pembelajaran, dan langkah yang ditempuh bersama.`,
+    teamCount: team.respondentCount || 0,
+    teamSubmissions: team.submittedResponses || team.respondentCount || 0,
+    teamAverage: team.average,
+    personalCount: personal.responseCount || 0
+  })
+  const rankedTeamScores = [...(team.scores || [])].filter(score => score.average != null).sort((a, b) => b.average - a.average)
+  const strongestTeamScore = rankedTeamScores[0]
+  const growthTeamScore = rankedTeamScores.at(-1)
+  result.push({
+    id: 'team-scores', anchor: 'team-scores', type: 'metrics', wall: 'maria',
+    kicker: 'WALL MARIA · RAPOR TIM', title: 'Stronger together',
+    scores: team.scores || [], average: team.average,
+    responseCount: team.respondentCount || 0, group: 'TEAM',
+    fieldNotes: [
+      strongestTeamScore ? `${strongestTeamScore.label} menjadi aspek terkuat dengan nilai ${strongestTeamScore.average.toFixed(1)} dari 5.` : 'Data penilaian tim belum tersedia.',
+      growthTeamScore ? `${growthTeamScore.label} memperoleh nilai ${growthTeamScore.average.toFixed(1)} dan dapat menjadi fokus pembelajaran berikutnya.` : `${team.respondentCount || 0} respons tim tercatat pada periode ini.`
+    ]
+  })
+  result.push({
+    id: 'team-moments', anchor: 'team-moments', type: 'photos', wall: 'maria',
+    kicker: 'WALL MARIA · THE ARCHIVE', title: 'The moments between',
+    description: `${teamPhotos.length} foto arsip perjalanan tim dari spreadsheet.`,
+    items: teamPhotos, emptyMessage: 'Belum ada foto tim pada spreadsheet.'
+  })
+
+  function appendMessagePages(sections, wall, group, sectionTitle, sectionKicker, anchor) {
+    if (!sections.length) return
+    sections.forEach((section, sectionIndex) => {
       const items = section.items || []
-      const batches = splitItems(items, section.kind === 'photos' ? 4 : 3)
-      if (!batches.length) {
-        result.push({ id: `${group}-${section.id}-empty`, type: 'empty-section', wall, kicker: `${wall.toUpperCase()} · ${group}`, title: section.title, sourceQuestion: section.question, section })
-        continue
-      }
-      batches.forEach((batch, index) => result.push({
-        id: `${group}-${section.id}-${index + 1}`,
-        type: section.kind === 'photos' ? 'photos' : 'responses',
-        wall,
-        kicker: `${wall.toUpperCase()} · ${group}`,
-        title: section.title,
-        sourceQuestion: section.question,
-        section,
-        items: batch,
-        batchNumber: index + 1,
-        batchCount: batches.length,
-        itemOffset: index * (section.kind === 'photos' ? 4 : 3)
-      }))
-    }
+      const batches = splitResponseItems(items)
+      let itemOffset = 0
+      batches.forEach((batch, index) => {
+        result.push({
+          id: `${group}-${section.id}-${index + 1}`,
+          anchor: index === 0 && sectionIndex === 0 ? anchor : undefined,
+          type: 'responses', wall, kicker: sectionKicker, title: sectionTitle,
+          questionTitle: section.title, sourceQuestion: section.question, section,
+          questionNumber: sectionIndex + 1, items: batch,
+          batchNumber: index + 1, batchCount: batches.length,
+          itemOffset,
+          totalItems: items.length
+        })
+        itemOffset += batch.length
+      })
+    })
   }
 
-  appendSections((team.sections || []).filter(section => section.kind === 'photos' && section.items?.length), 'maria', 'ARSIP TIM')
-  const teamMessages = (team.sections || []).filter(section => section.kind === 'responses' && section.items?.length)
-  if (teamMessages.length) result.push({ id: 'team-messages-divider', type: 'message-divider', wall: 'maria', kicker: 'WALL MARIA · TRANSMISSION ARCHIVE', title: 'Pesan untuk tim', description: 'Masukan bersama dari evaluasi pasukan, dikelompokkan berdasarkan pertanyaan.', messageCount: teamMessages.reduce((count, section) => count + (section.items || []).length, 0), sectionCount: teamMessages.length, group: 'TEAM' })
-  appendSections(teamMessages, 'maria', 'PESAN UNTUK TIM')
-  result.push({ id: 'personal-scores', type: 'metrics', wall: 'rose', kicker: 'WALL ROSE · RAPOR PERSONAL', title: 'Peta kekuatan', scores: personal.scores || [], average: personal.average, responseCount: personal.responseCount || 0, group: 'PERSONAL' })
-  if (!(personal.responseCount > 0)) result.push({ id: 'personal-no-data', type: 'no-data', wall: 'rose', kicker: 'WALL ROSE · RAPOR PERSONAL', title: 'Belum ada penilaian individu', group: 'PERSONAL' })
-  const personalMessages = (personal.sections || []).filter(section => section.kind === 'responses' && section.items?.length)
-  if (personalMessages.length) result.push({ id: 'personal-messages-divider', type: 'message-divider', wall: 'sina', kicker: 'WALL SINA · PERSONAL TRANSMISSIONS', title: 'Pesan personal untukmu', description: `Apresiasi dan saran yang ditujukan khusus untuk ${props.report.profile?.displayName || 'anggota ini'}.`, messageCount: personalMessages.reduce((count, section) => count + (section.items || []).length, 0), sectionCount: personalMessages.length, group: 'PERSONAL' })
-  appendSections(personalMessages, 'sina', 'PESAN PERSONAL')
-  appendSections((personal.sections || []).filter(section => section.kind === 'photos' && section.items?.length), 'sina', 'ARSIP PERSONAL')
+  appendMessagePages(teamMessages, 'maria', 'team', "They've got your back", 'WALL MARIA · PESAN UNTUK TIM', 'team-messages')
+  result.push({ id: 'personal-profile', anchor: 'personal-profile', type: 'profile', wall: 'rose', name, roleLabel })
+  const personalScores = [...(personal.scores || [])].filter(score => score.average != null).sort((a, b) => b.average - a.average)
+  const bestScores = personalScores.slice(0, 3)
+  const growthScores = personalScores.slice(-3).reverse()
+  const bestPersonalScore = personalScores[0]
+  const growthPersonalScore = personalScores.at(-1)
+  result.push({
+    id: 'personal-scores', anchor: 'personal-performance', type: 'metrics', wall: 'rose',
+    kicker: 'WALL ROSE · RAPOR PERSONAL', title: 'Your year · your impact',
+    scores: personal.scores || [], average: personal.average,
+    responseCount: personal.responseCount || 0, group: 'PERSONAL',
+    fieldNotes: [
+      bestPersonalScore ? `${name} menonjol pada ${bestPersonalScore.label.toLowerCase()} dengan nilai ${bestPersonalScore.average.toFixed(1)}.` : 'Belum ada penilaian individu yang tercatat untuk anggota ini.',
+      growthPersonalScore ? `${growthPersonalScore.label} dapat menjadi fokus pengembangan pada ekspedisi berikutnya.` : 'Section personal akan terisi saat respons untukmu tersedia.'
+    ]
+  })
+  result.push({
+    id: 'journey', anchor: 'journey', type: 'journey', wall: 'rose',
+    kicker: 'WALL ROSE · MISSION LOG',
+    bestScores, growthScores,
+    personalCount: personal.responseCount || 0,
+    average: personal.average,
+    sectionCount: personalMessages.length
+  })
+  appendMessagePages(personalMessages, 'sina', 'personal', 'A note just for you', 'WALL SINA · PESAN PERSONAL', 'personal-messages')
+  result.push({
+    id: 'personal-moments', anchor: 'personal-moments', type: 'photos', wall: 'sina',
+    kicker: 'WALL SINA · PERSONAL ARCHIVE', title: 'The many sides of you',
+    description: `${personalPhotos.length} foto personal dari arsip perjalanan.`,
+    items: personalPhotos, emptyMessage: 'Belum ada foto personal pada spreadsheet.'
+  })
   result.push({ id: 'closing', type: 'closing', wall: 'closing' })
   return result.map((page, index) => ({ ...page, pageNumber: index + 1, pageCount: result.length, emblem: emblems[index % emblems.length] }))
 })
 
 function scoreWidth(value) { return `${Math.max(0, Math.min(100, (Number(value) || 0) / 5 * 100))}%` }
+function radarCoordinate(index, count, radius) {
+  const angle = -Math.PI / 2 + (index * Math.PI * 2) / Math.max(1, count)
+  return { x: 180 + Math.cos(angle) * radius, y: 150 + Math.sin(angle) * radius }
+}
+function radarGridPoints(count, level) {
+  return Array.from({ length: count }, (_, index) => radarCoordinate(index, count, 104 * level / 5)).map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ')
+}
+function radarDataPoints(scores) {
+  return scores.map((score, index) => {
+    const value = Math.max(0, Math.min(5, Number(score.average) || 0))
+    const point = radarCoordinate(index, scores.length, 104 * value / 5)
+    return `${point.x.toFixed(1)},${point.y.toFixed(1)}`
+  }).join(' ')
+}
+function radarAxisPoint(index, count) { return radarCoordinate(index, count, 104) }
+function radarLabelPoint(index, count) {
+  const point = radarCoordinate(index, count, 132)
+  return { ...point, valueY: point.y + 12, anchor: point.x < 160 ? 'end' : point.x > 200 ? 'start' : 'middle' }
+}
+function shortRadarLabel(label) {
+  const value = String(label || '').toLowerCase()
+  const labels = [
+    ['komunikasi', 'KOMUNIKASI'], ['kolaborasi', 'KOLABORASI'], ['inisiatif', 'INISIATIF'],
+    ['pemecahan', 'PEMECAHAN'], ['adaptasi', 'ADAPTASI'], ['komitmen', 'KOMITMEN'],
+    ['kualitas', 'KUALITAS'], ['tenggat', 'TENGGAT'], ['tantangan', 'TANTANGAN'], ['kreativitas', 'KREATIVITAS']
+  ]
+  return labels.find(([key]) => value.includes(key))?.[1] || String(label || '').toUpperCase().slice(0, 11)
+}
 function onImageError(event) { event.currentTarget.classList.add('image-unavailable') }
+function openPhoto(item) { activePhoto.value = item }
+function closePhoto() { activePhoto.value = null }
+function jumpTo(anchor) { document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 function updateProgress(event) {
   const reader = event.currentTarget
   const scrollableHeight = reader.scrollHeight - reader.clientHeight
@@ -75,7 +212,7 @@ function updateProgress(event) {
   <main class="report-reader" aria-label="Rapor tahunan 2026" @scroll.passive="updateProgress">
     <div class="reader-progress" aria-hidden="true"><span :style="{ width: `${scrollProgress}%` }"></span></div>
     <button class="reader-signout" type="button" @click="emit('signed-out')">Keluar ↗</button>
-    <section v-for="page in pages" :id="page.type === 'cover' ? 'report-cover' : undefined" :key="page.id" class="report-page" :class="[`wall-${page.wall}`, `page-${page.type}`]" :aria-label="`${page.pageNumber} dari ${page.pageCount}`">
+    <section v-for="page in pages" :id="page.anchor || (page.type === 'cover' ? 'report-cover' : undefined)" :key="page.id" class="report-page" :class="[`wall-${page.wall}`, `page-${page.type}`]" :aria-label="`${page.pageNumber} dari ${page.pageCount}`">
       <div class="page-ornament ornament-one" aria-hidden="true"></div>
       <div class="page-ornament ornament-two" aria-hidden="true"></div>
       <div class="page-inner">
@@ -104,31 +241,95 @@ function updateProgress(event) {
           <div class="page-footer"><span>BEYOND THE WALLS</span><span>01 / {{ page.pageCount }}</span></div>
         </template>
 
-        <template v-else-if="page.type === 'closing'">
-          <div class="closing-emblems" aria-hidden="true"><img v-for="(emblem, index) in emblems" :key="emblem" :src="emblem" :style="{ '--i': index }" alt=""></div>
-          <span class="page-kicker">END OF FILE / BEGINNING OF MORE</span>
-          <h2>SAMPAI<br><em>EKSPEDISI</em><br>BERIKUTNYA.</h2>
-          <p>Terima kasih sudah berjalan bersama pasukan. Simpan momen ini, lalu terus bergerak.</p>
-          <div class="closing-actions"><button type="button" @click="emit('show-cover')">KEMBALI KE COVER ↑</button><button type="button" @click="emit('signed-out')">KELUAR DARI RAPOR ↗</button></div>
-          <div class="page-footer"><span>UI/UX WRAPPED · {{ report.year || 2026 }}</span><span>{{ page.pageNumber }} / {{ page.pageCount }}</span></div>
+        <template v-else-if="page.type === 'hero'">
+          <div class="mobile-hero-copy">
+            <span class="wall-tab">SURVEY CORPS · EXPEDITION RECORD</span>
+            <h1>BEYOND<br><em>THE WALLS.</em></h1>
+            <p>Setiap tim punya cerita. Ini adalah rekaman perjalanan, pencapaian, dan orang-orang yang berjalan bersamamu pada {{ report.year || 2026 }}.</p>
+            <span class="mobile-hero-recipient">{{ page.name }} <i>✦</i> {{ page.roleLabel }}</span>
+          </div>
+          <div class="mobile-hero-art">
+            <img class="mobile-hero-landscape" src="/assets/aot/wall-city-landscape.png" alt="Lanskap kota di balik tembok">
+            <img class="mobile-hero-person" src="/assets/aot/dummy-scout.webp" :alt="`Potret ilustrasi Survey Corps untuk ${page.name}`" @error="onImageError">
+            <span class="mobile-hero-stamp">{{ report.year || 2026 }} · SURVEY CORPS</span>
+            <img class="mobile-hero-emblem" :src="page.emblem" alt="Lambang pasukan">
+          </div>
+          <div class="mobile-hero-marquee" aria-hidden="true">BEYOND THE WALLS <i>✦</i> {{ page.roleLabel }} <i>✦</i> THE {{ report.year || 2026 }} EXPEDITION</div>
+          <div class="page-footer"><span>JURNAL EKSPEDISI · {{ page.name.toUpperCase() }}</span><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
         </template>
 
-        <template v-else-if="page.type === 'message-divider'">
-          <div class="message-divider-content">
-            <div class="divider-emblems" aria-hidden="true"><img :src="page.emblem" alt=""><span>✳</span><img :src="page.emblem" alt=""></div>
-            <span class="wall-tab">{{ page.kicker }}</span>
-            <h2>{{ page.title }}<i>.</i></h2>
-            <p>{{ page.description }}</p>
-            <div class="divider-counts"><span>{{ page.messageCount }} PESAN</span><i></i><span>{{ page.sectionCount }} KATEGORI</span></div>
+        <template v-else-if="page.type === 'map'">
+          <header class="page-heading">
+            <div><span class="wall-tab">PARADIS · EXPEDITION ROUTE</span><h2>Pilih rute<i>.</i></h2><p class="source-question">Tiga wilayah, satu catatan perjalanan.</p></div>
+            <div class="heading-mark"><img :src="page.emblem" alt="Lambang pasukan"><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
+          </header>
+          <div class="mobile-route-map">
+            <div class="route-atlas" aria-hidden="true">
+              <svg viewBox="0 0 360 250" preserveAspectRatio="none">
+                <path class="atlas-terrain" d="M-12 68 47 33l39 12 33-25 44 32 41-30 42 16 44-19 88 42v202H-12z" />
+                <path class="atlas-contour" d="M-8 91c37-24 55-31 86-14s45 21 78 1 50-29 82-9 57 17 91-5 39-12 45-8M-4 117c43-23 64-29 91-12s48 18 79-1 54-26 85-8 59 14 91-5 38-11 43-7M-7 148c40-20 62-24 93-8s49 15 81-3 54-21 83-6 62 9 92-7 38-8 44-5" />
+                <path class="atlas-wall" d="M12 226 70 195l54 15 58-43 51 16 64-56 54 9" />
+                <path class="atlas-route" d="M42 190C82 198 103 168 129 155s34-7 54-34 38-23 57-40 38-22 78-38" />
+                <circle class="atlas-stop" cx="42" cy="190" r="5" />
+                <circle class="atlas-stop" cx="183" cy="121" r="5" />
+                <circle class="atlas-stop" cx="318" cy="43" r="5" />
+                <path class="atlas-north" d="m327 208 7-17 7 17-7-4z" />
+              </svg>
+              <span class="route-atlas-title">FIELD MAP <b>NO. 03</b></span>
+              <span class="route-marker route-marker--maria"><b>01</b><small>MARIA</small></span>
+              <span class="route-marker route-marker--rose"><b>02</b><small>ROSE</small></span>
+              <span class="route-marker route-marker--sina"><b>03</b><small>SINA</small></span>
+              <span class="route-map-caption">NORTH · PARADIS</span>
+            </div>
+          <div class="route-map-note"><span>EXPEDITION TRAJECTORY</span><strong>MARIA <i>→</i> ROSE <i>→</i> SINA</strong><b>3 INNER WALLS · 1 FILE</b></div>
+            <div class="route-list">
+              <button type="button" @click="jumpTo('mobile-briefing')"><b>01</b><span><strong>WALL MARIA</strong><small>Briefing & rapor tim</small></span><i>↘</i></button>
+              <button type="button" @click="jumpTo('personal-performance')"><b>02</b><span><strong>WALL ROSE</strong><small>Rapor personal & catatan misi</small></span><i>↘</i></button>
+              <button type="button" @click="jumpTo(page.personalMessageAnchor)"><b>03</b><span><strong>WALL SINA</strong><small>Pesan personal & album</small></span><i>↘</i></button>
+            </div>
           </div>
-          <div class="page-footer"><span>ARKS / {{ page.wall.toUpperCase() }}</span><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
+          <div class="page-footer"><span>PETA PERJALANAN · SHIGANSHINA</span><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
+        </template>
+
+        <template v-else-if="page.type === 'briefing'">
+          <header class="page-heading">
+            <div><span class="wall-tab">WALL MARIA · INCOMING TRANSMISSION</span><h2>Before we<br><em>begin.</em></h2><p class="source-question">Sebuah catatan dari komandan pasukan.</p></div>
+            <div class="heading-mark"><img :src="page.emblem" alt="Lambang pasukan"><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
+          </header>
+          <div class="briefing-content">
+            <article class="briefing-quote"><span class="briefing-mark">“</span><blockquote>{{ page.commanderMessage }}</blockquote><div><b>TIM SURVEY CORPS</b><small>RINGKASAN EKSPEDISI · {{ report.year || 2026 }}</small></div></article>
+            <div class="briefing-facts"><span>ARSIP {{ report.year || 2026 }}</span><b class="briefing-facts-stamp">FIELD<br>RECORD</b><p>Rapor {{ report.year || 2026 }} untuk {{ report.profile?.displayName || personal.targetName }}, disusun dari data penilaian tim dan individu.</p><p>{{ page.teamCount }} anggota mengirim penilaian tim. Tanggapan personal hanya memuat masukan yang ditujukan kepadamu.</p><div><span><strong>{{ page.teamSubmissions }}</strong><small>RESPONS TIM</small></span><span><strong>{{ page.teamCount }}</strong><small>RESPONDEN UNIK</small></span><span><strong>{{ page.teamAverage == null ? '—' : page.teamAverage.toFixed(2) }}</strong><small>RERATA TIM / 5</small></span><span><strong>{{ page.personalCount }}</strong><small>PENILAIAN PERSONAL</small></span></div></div>
+          </div>
+          <div class="page-footer"><span>INCOMING TRANSMISSION · {{ report.year || 2026 }}</span><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
+        </template>
+
+        <template v-else-if="page.type === 'profile'">
+          <div class="mobile-profile-dossier"><span class="wall-tab">PERSONNEL FILE · DECLASSIFIED</span><img class="mobile-profile-crest" :src="page.emblem" alt="Lambang pasukan"></div>
+          <div class="mobile-profile-content"><span>AND NOW, THE SPOTLIGHT IS ON YOU.</span><h2>DEAR<br><em>{{ page.name }}.</em></h2><p>{{ page.name.toUpperCase() }} <i>✦</i> {{ page.roleLabel }}</p><div class="mobile-profile-portrait"><img src="/assets/aot/dummy-scout.webp" :alt="`Potret ilustrasi Survey Corps untuk ${page.name}`" @error="onImageError"><span>{{ report.year || 2026 }} · PERSONNEL ARCHIVE</span></div></div>
+          <div class="page-footer"><span>{{ page.name.toUpperCase() }} · {{ page.roleLabel }}</span><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
+        </template>
+
+        <template v-else-if="page.type === 'closing'">
+          <div class="mobile-closing-content">
+          <span class="page-kicker">END OF FILE / BEGINNING OF MORE</span>
+          <h2>SERU<br><em>BANGET,</em><br>KAN?</h2>
+          <p>Terima kasih, {{ report.profile?.displayName || personal.targetName }}, sudah berjalan bersama pasukan. Sampai di ekspedisi berikutnya!</p>
+          <div class="mobile-scout-salute">
+            <button type="button" :aria-pressed="saluted" @click="saluted = !saluted"><img :src="emblems[0]" alt="">{{ saluted ? 'SHINZOU WO SASAGEYO!' : 'BERI SALAM SURVEY CORPS' }}</button>
+            <span v-if="saluted" role="status">Sampai jumpa di ekspedisi berikutnya, {{ report.profile?.displayName || personal.targetName }}!</span>
+          </div>
+          <div class="closing-actions"><span>SEE YOU ON WRAPPED {{ Number(report.year || 2026) + 1 }}!</span><button type="button" @click="emit('show-cover')">BACK TO COVER ↑</button><button type="button" @click="emit('signed-out')">KELUAR DARI RAPOR ↗</button></div>
+          </div>
+          <div class="page-footer"><span>UI/UX WRAPPED · {{ report.year || 2026 }}</span><span>{{ page.pageNumber }} / {{ page.pageCount }}</span></div>
         </template>
 
         <template v-else>
           <header class="page-heading">
             <div>
               <span class="wall-tab">{{ page.kicker }}</span>
-              <h2>{{ page.title }}<i>.</i></h2>
+              <h2 v-if="page.type === 'journey' || page.id === 'personal-scores'">YOUR YEAR.<br><em>YOUR IMPACT.</em></h2>
+              <h2 v-else-if="page.id === 'team-scores'">STRONGER<br><em>TOGETHER.</em></h2>
+              <h2 v-else>{{ page.title }}<i>.</i></h2>
               <p v-if="page.sourceQuestion" class="source-question">{{ page.sourceQuestion }}</p>
             </div>
             <div class="heading-mark"><img :src="page.emblem" alt="Lambang pasukan"><span>{{ page.pageNumber.toString().padStart(2, '0') }} / {{ page.pageCount.toString().padStart(2, '0') }}</span></div>
@@ -136,6 +337,21 @@ function updateProgress(event) {
 
           <div v-if="page.type === 'metrics'" class="metrics-content">
             <div class="score-summary"><span>RERATA SKALA 5</span><strong>{{ page.average == null ? '—' : page.average.toFixed(2) }}</strong><small>{{ page.responseCount }} {{ page.group === 'TEAM' ? 'RESPON TIM' : 'PENILAIAN UNTUKMU' }}</small></div>
+            <div v-if="page.scores.length" class="radar-visual-card">
+              <div class="radar-card-head"><span>FIELD GRAPH / {{ report.year || 2026 }}</span><span>SKALA 5.0</span></div>
+              <svg class="radar-chart" viewBox="0 0 360 300" role="img" :aria-label="`Radar nilai ${page.group === 'TEAM' ? 'tim' : 'personal'}`">
+                <g class="radar-grid">
+                  <polygon v-for="ring in [1, 2, 3, 4, 5]" :key="ring" :points="radarGridPoints(page.scores.length, ring)" :class="{ 'radar-grid-ring--outer': ring === 5 }"></polygon>
+                  <line v-for="(score, index) in page.scores" :key="score.id" :x1="180" :y1="150" :x2="radarAxisPoint(index, page.scores.length).x" :y2="radarAxisPoint(index, page.scores.length).y"></line>
+                </g>
+                <polygon class="radar-area" :points="radarDataPoints(page.scores)"></polygon>
+                <g v-for="(score, index) in page.scores" :key="`${score.id}-value`" class="radar-axis-value">
+                  <circle :cx="radarCoordinate(index, page.scores.length, 104 * Math.max(0, Math.min(5, Number(score.average) || 0)) / 5).x" :cy="radarCoordinate(index, page.scores.length, 104 * Math.max(0, Math.min(5, Number(score.average) || 0)) / 5).y" r="3.5"></circle>
+                  <text :x="radarLabelPoint(index, page.scores.length).x" :y="radarLabelPoint(index, page.scores.length).y" :text-anchor="radarLabelPoint(index, page.scores.length).anchor" class="radar-axis-name">{{ shortRadarLabel(score.label) }}</text>
+                  <text :x="radarLabelPoint(index, page.scores.length).x" :y="radarLabelPoint(index, page.scores.length).valueY" :text-anchor="radarLabelPoint(index, page.scores.length).anchor" class="radar-axis-number">{{ score.average == null ? '—' : score.average.toFixed(1) }}</text>
+                </g>
+              </svg>
+            </div>
             <div class="metric-list">
               <article v-for="score in page.scores" :key="score.id" class="metric-row">
                 <div class="metric-title"><span>{{ score.label }}</span><strong>{{ score.average == null ? '—' : score.average.toFixed(1) }}</strong></div>
@@ -143,21 +359,35 @@ function updateProgress(event) {
                 <small>{{ score.responses }} respons · dari 5</small>
               </article>
             </div>
+            <aside v-if="page.fieldNotes?.length" class="score-field-notes">
+              <span>FIELD NOTES / {{ page.group }}</span>
+              <p v-for="(note, index) in page.fieldNotes" :key="index">{{ note }}</p>
+            </aside>
+            <div v-if="!page.scores.length" class="no-data-card"><img :src="page.emblem" alt="" aria-hidden="true"><strong>Belum ada nilai untuk section ini.</strong><p>Rangkuman akan muncul saat data spreadsheet tersedia.</p></div>
           </div>
 
-          <div v-else-if="page.type === 'responses'" class="response-grid">
+          <div v-else-if="page.type === 'responses'" class="response-grid" :class="{ 'response-grid--short': page.items.every(item => String(item.text || '').length <= 35) }">
+            <div class="response-context"><span>QUESTION / {{ page.questionNumber.toString().padStart(2, '0') }} · {{ page.batchNumber }} / {{ page.batchCount }}</span><h3>{{ page.questionTitle }}</h3><p v-if="page.sourceQuestion">{{ page.sourceQuestion }}</p></div>
             <article v-for="(item, index) in page.items" :key="`${page.id}-${index}`" class="response-card">
               <div class="response-top"><span>✳ ANONYMOUS</span><span>{{ (page.itemOffset + index + 1).toString().padStart(2, '0') }}</span></div>
               <p>{{ item.text }}</p>
-              <img :src="page.emblem" alt="" class="response-emblem">
+              <img :src="emblems[(page.pageNumber + page.itemOffset + index) % emblems.length]" alt="" class="response-emblem">
             </article>
           </div>
 
           <div v-else-if="page.type === 'photos'" class="photo-grid">
-            <a v-for="item in page.items" :key="item.id" class="photo-card" :href="item.url" target="_blank" rel="noopener noreferrer">
+            <div class="gallery-context"><span>{{ page.kicker }}</span><p>{{ page.description }}</p></div>
+            <a v-for="item in page.items" :key="item.id" class="photo-card" :href="item.previewUrl || item.url" @click.prevent="openPhoto(item)">
               <img :src="item.previewUrl" :alt="item.label" loading="lazy" @error="onImageError">
               <span>{{ item.label }} <b>↗</b></span>
             </a>
+            <div v-if="!page.items.length" class="gallery-empty"><img :src="page.emblem" alt=""><strong>{{ page.emptyMessage }}</strong><span>ARSIP EKSPEDISI · {{ report.year || 2026 }}</span></div>
+          </div>
+
+          <div v-else-if="page.type === 'journey'" class="journey-content">
+            <article class="journey-card journey-card--lead"><span>MISSION 01 · FIELD STRENGTH</span><h3>{{ page.bestScores.length ? page.bestScores[0].label : 'Your field report' }}<br><em>stands out.</em></h3><div v-for="score in page.bestScores" :key="score.id" class="journey-score"><span>{{ score.label }}</span><b>{{ score.average.toFixed(1) }}</b></div><p>{{ page.bestScores.length ? `${report.profile?.displayName || personal.targetName} menonjol pada ${page.bestScores[0].label.toLowerCase()} dengan nilai ${page.bestScores[0].average.toFixed(1)}.` : 'Belum ada penilaian individu yang tercatat untuk anggota ini.' }}</p></article>
+            <article class="journey-card"><span>MISSION 02 · NEXT EXPEDITION</span><h3>Room to<br><em>grow.</em></h3><div v-for="score in page.growthScores" :key="score.id" class="journey-score"><span>{{ score.label }}</span><b>{{ score.average.toFixed(1) }}</b></div><p>{{ page.growthScores.length ? `${page.growthScores[0].label} dapat menjadi fokus pengembangan pada ekspedisi berikutnya.` : 'Section personal akan terisi saat respons untukmu tersedia.' }}</p></article>
+            <article class="journey-card journey-card--summary"><span>MISSION 03 · RESPONSE RECORD</span><h3>Expedition<br><em>archive.</em></h3><div class="journey-counts"><strong>{{ page.personalCount }}</strong><small>PENILAIAN INDIVIDU</small><strong>{{ page.average == null ? '—' : page.average.toFixed(2) }}</strong><small>RERATA PERSONAL</small><strong>{{ page.sectionCount }}</strong><small>SECTION PESAN PERSONAL</small></div><p>Ringkasan jumlah penilaian dan section yang tersedia di arsip.</p></article>
           </div>
 
           <div v-else class="no-data-card">
@@ -169,6 +399,15 @@ function updateProgress(event) {
         </template>
       </div>
     </section>
+    <Teleport to="body">
+      <div v-if="activePhoto" class="photo-lightbox" role="dialog" aria-modal="true" :aria-label="`Pratinjau ${activePhoto.label}`" tabindex="-1" @click.self="closePhoto" @keydown.esc.window="closePhoto">
+        <div class="photo-lightbox-frame">
+          <div class="photo-lightbox-head"><span>{{ activePhoto.label }}</span><button type="button" aria-label="Tutup pratinjau foto" autofocus @click="closePhoto">TUTUP ✕</button></div>
+          <img :src="activePhoto.previewUrl || activePhoto.url" :alt="activePhoto.label" @error="onImageError">
+          <p>ARSIP EKSPEDISI · {{ report.year || 2026 }}</p>
+        </div>
+      </div>
+    </Teleport>
   </main>
 </template>
 
@@ -195,7 +434,196 @@ function updateProgress(event) {
 .message-divider-content{align-self:center;display:grid;justify-items:center;gap:clamp(16px,3vh,30px);width:min(850px,100%);margin:auto;text-align:center}.divider-emblems{display:flex;align-items:center;gap:clamp(15px,3vw,34px)}.divider-emblems img{width:clamp(46px,7vw,88px);height:clamp(54px,8vw,100px);object-fit:contain}.divider-emblems span{color:var(--accent);font-size:clamp(24px,4vw,46px)}.page-message-divider .wall-tab{justify-self:center}.message-divider-content h2{max-width:850px;margin:0;font:900 clamp(50px,8vw,112px)/.84 'Barlow Condensed','Impact',sans-serif;letter-spacing:-.025em;text-transform:uppercase}.message-divider-content h2 i{font-style:normal;color:var(--accent)}.message-divider-content p{max-width:580px;margin:0;color:#535d4d;font-size:clamp(15px,1.5vw,19px);line-height:1.7}.divider-counts{display:flex;align-items:center;gap:16px;color:#53634f;font:700 10px/1.5 'IBM Plex Mono',monospace;letter-spacing:.12em}.divider-counts i{width:35px;height:1px;background:var(--accent)}.wall-sina.page-message-divider{--paper:#e7d6bb;--accent:#883f32}
 @keyframes insignia-drift{to{transform:translateY(-7px) rotate(3deg)}}
 @media(max-width:800px){.report-page{padding:20px}.page-inner{min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px)}.cover-grid{grid-template-columns:.78fr 1.22fr;gap:18px}.cover-copy h1{font-size:clamp(55px,10vw,85px)}.cover-art{min-height:48vh}.metrics-content{grid-template-columns:150px 1fr;gap:14px}.metric-list{gap:8px}.metric-row{padding:12px}.metric-title{font-size:12px}.response-grid{gap:9px}.response-card{min-height:175px;padding:14px}.response-card p{font-size:14px}.photo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){.report-reader{scroll-snap-type:y mandatory}.reader-signout{top:10px;right:12px;padding:7px 9px;font-size:8px}.report-page{padding:17px;min-height:100vh;min-height:100svh}.report-page:before{inset:7px;outline-offset:-4px}.page-inner{min-height:calc(100vh - 34px);min-height:calc(100svh - 34px)}.cover-header{gap:10px;min-height:42px;padding-bottom:10px}.aot-wordmark{width:116px}.cover-header>span{font-size:8px}.cover-emblem{width:36px;height:43px}.cover-grid{grid-template-columns:1fr;gap:10px;padding:14px 0}.cover-copy h1{font-size:clamp(58px,16vw,76px);margin:12px 0}.cover-copy p{font-size:13px;line-height:1.45;max-width:340px;margin:0}.cover-name{margin-top:12px;padding-top:9px;gap:2px}.cover-name span,.cover-name small{font-size:8px}.cover-name strong{font-size:26px}.cover-art{min-height:0;height:min(39svh,360px);transform:none}.cover-portrait-wrap{inset:5% 15% 0}.cover-stamp{left:8px;bottom:9px;padding:6px 8px;font-size:8px}.cover-corner-emblem{right:8px;top:8px;width:42px;height:50px}.page-heading{padding-bottom:14px;gap:8px}.wall-tab{font-size:8px;padding:6px 8px}.page-heading h2{font-size:clamp(38px,11vw,52px);margin:12px 0 0}.source-question{font-size:10px;line-height:1.35;margin-top:8px}.heading-mark img{width:34px;height:43px}.heading-mark span{font-size:7px}.metrics-content{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:12px 0}.score-summary{grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:12px 14px}.score-summary span{font-size:8px}.score-summary strong{grid-row:span 2;font-size:48px}.score-summary small{font-size:7px}.metric-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.metric-row{padding:9px 9px 8px}.metric-title{font-size:10px;line-height:1.2}.metric-title strong{font-size:20px}.metric-track{height:5px;margin:8px 0 4px}.metric-row small{font-size:7px;letter-spacing:.04em}.response-grid{grid-template-columns:1fr;align-content:center;gap:8px;padding:10px 0}.response-card{min-height:0;height:auto;max-height:25svh;padding:12px 14px;overflow:auto}.response-top{font-size:7px;padding-bottom:6px}.response-card p{margin:8px 22px 5px 0;font-size:13px;line-height:1.4}.response-emblem{width:25px;height:30px;right:8px;bottom:8px}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center;padding:12px 0}.photo-card{padding:5px}.photo-card img{height:min(24svh,185px)}.photo-card span{font-size:7px;padding:6px 3px 3px}.no-data-card{padding:26px 20px;gap:10px}.no-data-card img{width:54px;height:64px}.no-data-card strong{font-size:28px}.no-data-card p{font-size:12px}.page-footer{font-size:7px;padding-top:8px}.page-closing h2{font-size:clamp(54px,16vw,78px)}.page-closing p{font-size:14px}.closing-emblems{gap:9px}.closing-emblems img{width:36px;height:45px}.closing-actions{font-size:8px;gap:8px}.closing-actions a,.closing-actions button{padding:8px 9px}}
-@media(max-width:600px){.message-divider-content{gap:14px}.message-divider-content h2{font-size:clamp(40px,11vw,54px)}.message-divider-content p{font-size:12px}.divider-emblems img{width:42px;height:50px}.divider-counts{font-size:8px;gap:10px}}
+@media(max-width:700px){.report-reader{scroll-snap-type:y mandatory}.reader-signout{top:10px;right:12px;padding:7px 9px;font-size:8px}.report-page{padding:17px;min-height:100vh;min-height:100svh}.report-page:before{inset:7px;outline-offset:-4px}.page-inner{height:calc(100vh - 34px);height:calc(100svh - 34px);min-height:0}.cover-header{gap:10px;min-height:42px;padding-bottom:10px}.aot-wordmark{width:116px}.cover-header>span{font-size:8px}.cover-emblem{width:36px;height:43px}.cover-grid{grid-template-columns:1fr;gap:10px;padding:14px 0}.cover-copy h1{font-size:clamp(58px,16vw,76px);margin:12px 0}.cover-copy p{font-size:13px;line-height:1.45;max-width:340px;margin:0}.cover-name{margin-top:12px;padding-top:9px;gap:2px}.cover-name span,.cover-name small{font-size:8px}.cover-name strong{font-size:26px}.cover-art{min-height:0;height:min(39svh,360px);transform:none}.cover-portrait-wrap{inset:5% 15% 0}.cover-stamp{left:8px;bottom:9px;padding:6px 8px;font-size:8px}.cover-corner-emblem{right:8px;top:8px;width:42px;height:50px}.page-heading{padding-bottom:14px;gap:8px}.wall-tab{font-size:8px;padding:6px 8px}.page-heading h2{font-size:clamp(38px,11vw,52px);margin:12px 0 0}.source-question{font-size:10px;line-height:1.35;margin-top:8px}.heading-mark img{width:34px;height:43px}.heading-mark span{font-size:7px}.metrics-content{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:12px 0}.score-summary{grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:12px 14px}.score-summary span{font-size:8px}.score-summary strong{grid-row:span 2;font-size:48px}.score-summary small{font-size:7px}.metric-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.metric-row{padding:9px 9px 8px}.metric-title{font-size:10px;line-height:1.2}.metric-title strong{font-size:20px}.metric-track{height:5px;margin:8px 0 4px}.metric-row small{font-size:7px;letter-spacing:.04em}.response-grid{grid-template-columns:1fr;align-content:center;gap:8px;padding:10px 0}.response-card{min-height:0;height:auto;max-height:25svh;padding:12px 14px;overflow:auto}.response-top{font-size:7px;padding-bottom:6px}.response-card p{margin:8px 22px 5px 0;font-size:13px;line-height:1.4}.response-emblem{width:25px;height:30px;right:8px;bottom:8px}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center;padding:12px 0}.photo-card{padding:5px}.photo-card img{height:min(24svh,185px)}.photo-card span{font-size:7px;padding:6px 3px 3px}.no-data-card{padding:26px 20px;gap:10px}.no-data-card img{width:54px;height:64px}.no-data-card strong{font-size:28px}.no-data-card p{font-size:12px}.page-footer{font-size:7px;padding-top:8px}.page-closing h2{font-size:clamp(54px,16vw,78px)}.page-closing p{font-size:14px}.closing-emblems{gap:9px}.closing-emblems img{width:36px;height:45px}.closing-actions{font-size:8px;gap:8px}.closing-actions a,.closing-actions button{padding:8px 9px}}
+@media(max-width:700px){.message-divider-content{gap:14px}.message-divider-content h2{font-size:clamp(40px,11vw,54px)}.message-divider-content p{font-size:12px}.divider-emblems img{width:42px;height:50px}.divider-counts{font-size:8px;gap:10px}}
+@media(max-width:700px){
+  .reader-signout{display:none}
+  .report-page{background-position:center;background-size:cover}
+  .wall-maria{--accent:#a8432d;--green:#294633;--paper:#eddbb4;--frame:#7b5130;--card:#fff0d2;--seal:#294633;background-image:linear-gradient(135deg,rgba(237,219,180,.92),rgba(237,219,180,.78)),url('/assets/aot/survey-corps-wall-maria-4k.webp')}
+  .wall-rose{--accent:#9a3f32;--green:#34553d;--paper:#d5dec2;--frame:#536b4d;--card:#edf0d8;--seal:#274535;background-image:linear-gradient(145deg,rgba(213,222,194,.93),rgba(213,222,194,.8)),url('/assets/aot/dummy-gathering.webp')}
+  .wall-sina{--accent:#923b2d;--green:#314936;--paper:#ecd3b3;--frame:#81543a;--card:#f8e8c8;--seal:#853d30;background-image:linear-gradient(135deg,rgba(236,211,179,.92),rgba(236,211,179,.78)),url('/assets/aot/season-one-visual.jpg')}
+  .report-page:before{border:2px solid var(--frame,#906644);outline:1px solid #d3ad6d;outline-offset:-6px;box-shadow:inset 0 0 0 5px rgba(255,246,218,.25)}
+  .report-page:after{opacity:.2;background-image:radial-gradient(var(--frame,#835d3a) 1px,transparent 1px);background-size:12px 12px;mask-image:none}
+  .page-ornament{opacity:.24;border-width:2px;animation:wall-drift 16s ease-in-out infinite alternate}
+  .ornament-two{animation-delay:-7s}
+  .page-heading{position:relative}
+  .page-heading:after{position:absolute;bottom:-4px;left:0;width:74px;height:5px;content:'';background:linear-gradient(90deg,var(--green),var(--accent));transform:rotate(-1deg)}
+  .wall-tab{box-shadow:3px 3px 0 rgba(31,36,27,.2);transform:rotate(-1deg)}
+  .heading-mark{padding:4px 5px 3px;border:1px double var(--frame,#906644);background:rgba(255,245,216,.72);box-shadow:3px 4px 0 rgba(43,39,28,.18);transform:rotate(2deg)}
+  .heading-mark img{animation:insignia-drift 4s ease-in-out infinite alternate;filter:drop-shadow(1px 2px 1px rgba(35,40,31,.35))}
+  .wall-maria .score-summary,.wall-sina .score-summary{border:2px solid #d9b66c;background:linear-gradient(135deg,#203a2d,#34513d);box-shadow:5px 5px 0 rgba(33,41,31,.3)}
+  .wall-rose .score-summary{border:2px solid #e2bd75;background:linear-gradient(135deg,#873c30,#aa5038);box-shadow:5px 5px 0 rgba(33,41,31,.3)}
+  .wall-maria .score-summary span,.wall-maria .score-summary small,.wall-sina .score-summary span,.wall-sina .score-summary small{color:#ead9aa}
+  .wall-maria .score-summary strong,.wall-sina .score-summary strong{color:#f3c76f}
+  .wall-rose .score-summary span,.wall-rose .score-summary small{color:#fff0cd}
+  .wall-rose .score-summary strong{color:#ffe19a}
+  .metrics-content{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 0}
+  .radar-visual-card{--radar-bg:#15291f;--radar-grid:#3d714b;--radar-glow:#c7f260;display:grid;grid-template-rows:auto minmax(0,1fr);flex:none;width:100%;height:clamp(140px,28vh,260px);min-height:140px;padding:8px 12px;border:2px solid #24251d;border-radius:13px 20px 12px 18px;outline:1px solid #c7a05d;outline-offset:-6px;background:repeating-linear-gradient(0deg,rgba(184,238,94,.035) 0 1px,transparent 1px 6px),radial-gradient(ellipse at 50% 45%,#254431 0%,var(--radar-bg) 72%);box-shadow:5px 7px 0 rgba(36,31,21,.32);color:#f5e8c7;overflow:hidden}
+  .wall-rose .radar-visual-card{--radar-bg:#243642;--radar-grid:#4c7179;--radar-glow:#f4cf72}
+  .radar-card-head{display:flex;justify-content:space-between;gap:8px;padding:5px 7px 9px;border-bottom:1px solid rgba(202,220,127,.4);color:var(--radar-glow);font:700 8px/1.4 'IBM Plex Mono',monospace;letter-spacing:.08em}
+  .radar-chart{display:block;width:100%;height:100%;min-height:0;overflow:visible}
+  .radar-grid polygon{fill:none;stroke:var(--radar-grid);stroke-width:1}
+  .radar-grid .radar-grid-ring--outer{stroke-width:1.5;opacity:.9}
+  .radar-grid line{stroke:var(--radar-grid);stroke-width:1}
+  .radar-area{fill:rgba(199,242,96,.16);stroke:var(--radar-glow);stroke-width:2.4;filter:drop-shadow(0 0 3px rgba(194,245,99,.55))}
+  .radar-axis-value circle{fill:var(--radar-glow);stroke:#f7f0cf;stroke-width:1}
+  .radar-axis-value text{font-family:'IBM Plex Mono',monospace;font-size:8px;font-weight:700;letter-spacing:.03em}
+  .radar-axis-name{fill:#dceca4}
+  .radar-axis-number{fill:#fff0ac;font-size:10px!important}
+  .metric-list{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(54px,1fr);gap:7px}
+  .metric-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-content:space-between;gap:4px;min-height:54px;overflow:hidden;padding:7px 9px;border:1px solid var(--frame);background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,0) 55%),var(--card);box-shadow:3px 4px 0 rgba(44,39,27,.2)}
+  .metric-row:after{position:absolute;right:5px;top:0;content:'✧';color:var(--accent);font-size:46px;line-height:1;opacity:.13;pointer-events:none}
+  .metric-title{position:relative;z-index:1;font-size:clamp(10px,2.7vw,12px)}
+  .metric-title strong{font-size:clamp(21px,5.5vw,28px)}
+  .metric-track{height:6px;margin:0}
+  .metric-row small{font-size:7px}
+  .metric-track{background:#a9a083}
+  .metric-track span{background:linear-gradient(90deg,var(--green),var(--accent))}
+  .response-grid{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);align-content:stretch;gap:clamp(9px,1.5vh,14px);padding:clamp(12px,2vh,20px) 0;min-height:0}
+  .response-card{min-height:0;height:auto;max-height:none;padding:clamp(13px,2vh,20px);border:2px double var(--frame);outline:1px solid #d0b27d;outline-offset:-6px;background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,0) 50%),var(--card);box-shadow:4px 5px 0 rgba(40,35,24,.22)}
+  .response-card:nth-child(odd){transform:rotate(-.18deg)}
+  .response-card:nth-child(even){transform:rotate(.18deg)}
+  .response-card:before,.response-card:after{color:var(--accent);font-size:15px;text-shadow:0 1px #fff1d0}
+  .response-top{color:var(--green);border-color:var(--frame);font-size:8px}
+  .response-card{justify-content:flex-start}
+  .response-card p{margin:auto 42px auto 0;font-size:clamp(14px,3.5vw,16px);line-height:1.5;color:#26342a}
+  .response-emblem{width:66px;height:78px;right:10px;top:50%;bottom:auto;transform:translateY(-50%);opacity:.2;filter:drop-shadow(1px 2px 1px rgba(32,38,29,.25))}
+  .photo-grid{align-content:stretch;grid-auto-rows:minmax(0,1fr);min-height:0}
+  .photo-card{min-height:0;border:2px double var(--frame);background:var(--card);box-shadow:4px 5px 0 rgba(44,39,27,.24)}
+  .photo-card img{height:auto;min-height:0;flex:1}
+  .wall-closing .page-inner{padding:clamp(12px,4vh,32px) 0}
+}
+@media(max-width:700px){
+  .page-hero .page-inner{justify-content:space-between;gap:clamp(8px,1.5vh,14px)}
+  .mobile-hero-copy{position:relative;z-index:2;display:grid;gap:clamp(8px,1.5vh,14px);padding-top:clamp(12px,3vh,28px)}
+  .mobile-hero-copy h1{margin:0;font:900 clamp(50px,14vw,72px)/.8 'Barlow Condensed','Impact',sans-serif;letter-spacing:-.035em;text-transform:uppercase;color:#1d211a;text-shadow:2px 3px 0 #f1d592}
+  .mobile-hero-copy h1 em{font-style:normal;color:#fff0cb;-webkit-text-stroke:1px #30261d;text-shadow:3px 4px 0 #8c3c2b}
+  .mobile-hero-copy>p{max-width:360px;margin:0;font-size:clamp(12px,3.2vw,14px);line-height:1.45;color:#20231b;font-weight:700}
+  .mobile-hero-recipient{display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:6px 9px;background:#20382b;color:#fff0cb;font:700 8px/1.4 'IBM Plex Mono',monospace;letter-spacing:.07em;text-transform:uppercase}
+  .mobile-hero-recipient i{color:#efc46d;font-style:normal}
+  .mobile-hero-art{position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;border:2px solid #34271c;background:#5b4933;box-shadow:5px 6px 0 #30271d;transform:rotate(-.5deg)}
+  .mobile-hero-landscape{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.75) brightness(.8)}
+  .mobile-hero-art:after{position:absolute;z-index:0;inset:0;content:'';background:linear-gradient(180deg,rgba(20,29,23,.05),rgba(22,31,23,.35) 72%,rgba(18,26,20,.68))}
+  .mobile-hero-person{position:absolute;z-index:1;inset:4% 10% 0;width:80%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 5px rgba(22,19,13,.55))}
+  .mobile-hero-person.image-unavailable{display:none}
+  .mobile-hero-stamp{position:absolute;z-index:2;left:9px;bottom:10px;padding:7px 9px;background:#f2d08b;color:#222019;font:800 8px/1.4 'IBM Plex Mono',monospace;transform:rotate(-3deg)}
+  .mobile-hero-emblem{position:absolute;z-index:2;right:8px;top:8px;width:38px;height:46px;object-fit:contain;filter:drop-shadow(1px 2px 1px #1118)}
+  .mobile-hero-marquee{overflow:hidden;white-space:nowrap;padding:8px 0;border-top:1px solid #23382a;border-bottom:1px solid #23382a;background:#20382b;color:#f4d18d;font:700 8px/1.4 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+  .mobile-hero-marquee i{padding:0 12px;color:#fff0cb;font-style:normal}
+  .page-map .page-inner,.page-briefing .page-inner,.page-profile .page-inner,.page-journey .page-inner{justify-content:space-between;gap:clamp(8px,1.4vh,13px)}
+  .mobile-route-map{position:relative;display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;gap:clamp(10px,2vh,20px);padding:10px 0}
+  .route-rings{position:absolute;inset:4% auto auto 50%;width:min(68vw,310px);aspect-ratio:1;transform:translateX(-50%);border:1px solid rgba(78,86,57,.42);border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 25px,rgba(75,84,58,.13) 26px 28px);pointer-events:none}
+  .route-rings:before,.route-rings:after{position:absolute;inset:12%;content:'';border:1px solid rgba(70,78,52,.54);border-radius:50%}
+  .route-rings:after{inset:26%;border-style:dashed;border-color:#a8442f}
+  .route-rings i{position:absolute;width:10px;height:10px;border:2px solid #f4d99f;border-radius:50%;background:#a8442f;box-shadow:0 0 0 4px rgba(168,68,47,.2)}
+  .route-rings i:nth-child(1){top:19%;left:48%}.route-rings i:nth-child(2){top:47%;right:18%}.route-rings i:nth-child(3){bottom:17%;left:22%}
+  .route-rings span{position:absolute;right:8%;bottom:7%;color:#606448;font:700 8px 'IBM Plex Mono',monospace;letter-spacing:.1em}
+  .route-list{position:relative;z-index:1;display:grid;gap:8px;margin-top:auto}
+  .route-list button{display:grid;grid-template-columns:35px minmax(0,1fr) 22px;align-items:center;gap:11px;min-height:64px;padding:9px 12px;border:1px solid #8c6947;background:rgba(255,242,210,.94);color:#27251e;text-align:left;box-shadow:3px 4px 0 rgba(35,31,22,.2);cursor:pointer}
+  .route-list button>b{display:grid;place-items:center;width:31px;height:31px;border-radius:42% 48% 43% 50%;background:#a64430;color:#fff0cb;font:800 10px 'IBM Plex Mono',monospace;transform:rotate(-8deg)}
+  .route-list button span{display:grid;gap:3px}.route-list button strong{font:900 18px/.95 'Barlow Condensed','Impact',sans-serif}.route-list button small{font-size:10px;color:#56614c}.route-list button>i{font-size:17px;font-style:normal;color:#9f442f}
+  .briefing-content{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;gap:clamp(10px,2vh,20px);padding:8px 0}
+  .briefing-quote{position:relative;display:flex;min-height:0;flex:1;flex-direction:column;justify-content:space-between;gap:12px;padding:clamp(18px,5vw,28px);border:2px double var(--frame);outline:1px solid #d1b37e;outline-offset:-6px;background:var(--card);box-shadow:5px 6px 0 rgba(40,35,24,.22)}
+  .briefing-mark{color:var(--accent);font:900 54px/.65 Georgia,serif}.briefing-quote blockquote{margin:auto 0;font:700 clamp(17px,4.8vw,23px)/1.4 'DM Sans',Arial,sans-serif;color:#26352a}
+  .briefing-quote>div{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--frame);color:var(--green);font:700 9px/1.5 'IBM Plex Mono',monospace;letter-spacing:.08em}.briefing-quote small{color:#68715b;font-size:7px}
+  .briefing-facts{display:grid;gap:6px;padding:11px 13px;border:1px solid var(--frame);background:rgba(255,245,218,.9);box-shadow:3px 4px 0 rgba(35,31,22,.18)}
+  .briefing-facts>span{color:var(--accent);font:700 8px 'IBM Plex Mono',monospace;letter-spacing:.08em}.briefing-facts>p{margin:0;color:#344033;font-size:10px;line-height:1.4}.briefing-facts>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:4px}
+  .briefing-facts>div>span{display:grid;gap:2px;padding:6px 8px;background:rgba(192,172,125,.2)}.briefing-facts strong{font:900 24px/.9 'Barlow Condensed','Impact',sans-serif;color:var(--accent)}.briefing-facts small{color:#50604c;font:700 7px 'IBM Plex Mono',monospace;letter-spacing:.06em}
+  .page-profile{background-image:linear-gradient(145deg,rgba(28,44,34,.9),rgba(47,38,27,.82)),url('/assets/aot/season-one-visual.jpg');background-size:cover;background-position:center}
+  .page-profile:after{opacity:.12;background-image:radial-gradient(#efd59c 1px,transparent 1px)}.page-profile:before{border-color:#c8a366}
+  .mobile-profile-dossier{display:flex;justify-content:space-between;align-items:flex-start;padding-top:4px}.mobile-profile-crest{width:44px;height:54px;object-fit:contain;filter:drop-shadow(1px 2px 2px #0008)}
+  .mobile-profile-content{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:space-between;gap:10px;padding:clamp(8px,2vh,18px) 0;color:#fff0cb}.mobile-profile-content>span{font:700 8px 'IBM Plex Mono',monospace;letter-spacing:.1em}.mobile-profile-content h2{margin:0;font:900 clamp(46px,13vw,68px)/.8 'Barlow Condensed','Impact',sans-serif;text-transform:uppercase}.mobile-profile-content h2 em{color:#f2c978;font-style:normal}.mobile-profile-content>p{margin:0;padding:7px 9px;border-top:1px solid #f2d89b77;border-bottom:1px solid #f2d89b77;font:700 8px 'IBM Plex Mono',monospace;letter-spacing:.08em}.mobile-profile-content>p i{color:#f2c978;font-style:normal}
+  .mobile-profile-portrait{position:relative;flex:1;min-height:0;overflow:hidden;border:2px solid #d0a76b;background:linear-gradient(180deg,#ab8b5d,#26382c);box-shadow:5px 6px 0 rgba(0,0,0,.3)}.mobile-profile-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}.mobile-profile-portrait>span{position:absolute;left:8px;bottom:8px;padding:6px 8px;background:#f1d08d;color:#24231b;font:700 7px 'IBM Plex Mono',monospace}
+  .page-profile .page-footer{color:#f1d79f;border-color:#d1b87e99}
+  .page-journey .page-heading h2{color:var(--ink)}
+  .journey-content{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));flex:1;min-height:0;gap:8px;padding:10px 0}
+  .journey-card{position:relative;display:flex;min-height:0;flex-direction:column;justify-content:center;gap:5px;overflow:hidden;padding:10px 12px;border:2px double var(--frame);outline:1px solid #d1b37e;outline-offset:-6px;background:var(--card);box-shadow:4px 5px 0 rgba(40,35,24,.2)}
+  .journey-card--lead{background:#f6d294}.journey-card--summary{background:#d5dfc4}
+  .journey-card>span{color:var(--green);font:700 7px 'IBM Plex Mono',monospace;letter-spacing:.08em}.journey-card h3{margin:3px 0 2px;font:900 clamp(19px,5.6vw,25px)/.9 'Barlow Condensed','Impact',sans-serif;text-transform:uppercase}.journey-card h3 em{color:var(--accent);font-style:normal}
+  .journey-score{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(83,79,56,.24);font-size:9px;line-height:1.2}.journey-score b{font-weight:800;color:var(--accent)}
+  .journey-card>p{margin:2px 0 0;font-size:8px;line-height:1.3;color:#41483b}.journey-counts{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:3px 6px}.journey-counts strong{font:900 19px/.9 'Barlow Condensed','Impact',sans-serif;color:var(--accent)}.journey-counts small{font:700 6px/1.2 'IBM Plex Mono',monospace;color:#4f5a49;letter-spacing:.04em}
+  .response-grid{display:flex;flex-direction:column;justify-content:stretch;gap:clamp(7px,1.2vh,11px)}.response-context{flex:none;padding:2px 0 6px;border-bottom:1px solid var(--frame)}.response-context>span,.gallery-context>span{color:var(--green);font:700 7px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}.response-context h3{margin:5px 0 0;font:900 clamp(17px,5vw,23px)/.95 'Barlow Condensed','Impact',sans-serif;text-transform:uppercase}.response-context p{max-height:2.7em;overflow:hidden;margin:4px 0 0;color:#53604c;font-size:8px;line-height:1.35}
+  .response-card{flex:1 1 0;min-height:0}.response-card p{max-height:6.2em;overflow:auto}
+  .response-grid--short{justify-content:center}
+  .response-grid--short .response-card{flex:1 1 0;min-height:0}
+  .response-grid--short .response-emblem{width:45px;height:52px}
+  .photo-grid{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr));gap:8px}.gallery-context{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0 5px;border-bottom:1px solid var(--frame)}.gallery-context p{margin:0;color:#4e5947;font-size:8px;text-align:right}
+  .gallery-empty{grid-column:1/-1;display:grid;align-content:center;justify-items:center;gap:10px;min-height:0;padding:20px;border:2px double var(--frame);background:var(--card);text-align:center;box-shadow:4px 5px 0 rgba(44,39,27,.22)}.gallery-empty img{width:62px;height:74px;object-fit:contain}.gallery-empty strong{font:800 19px/.95 'Barlow Condensed','Impact',sans-serif;text-transform:uppercase}.gallery-empty span{color:#59624e;font:700 7px 'IBM Plex Mono',monospace;letter-spacing:.07em}
+}
+@media(max-width:700px){
+  .page-hero .page-inner{min-width:0;width:100%;overflow:hidden}
+  .mobile-hero-art{box-sizing:border-box;width:100%;max-width:100%;min-width:0;align-self:stretch;transform:none;box-shadow:3px 4px 0 #30271d}
+  .mobile-hero-emblem{right:10px;top:10px;max-width:calc(100% - 20px)}
+  .mobile-route-map{gap:8px;padding:8px 0}
+  .route-atlas{position:relative;box-sizing:border-box;align-self:stretch;width:100%;min-width:0;flex:1 1 0;min-height:120px;overflow:hidden;border:2px solid #735333;outline:1px solid #e2c48b;outline-offset:-6px;background:linear-gradient(135deg,rgba(246,229,185,.64),rgba(169,178,137,.78)),url('/assets/aot/wall-city-landscape.png') center/cover;box-shadow:4px 5px 0 rgba(35,31,22,.24)}
+  .route-atlas svg{position:absolute;inset:0;width:100%;height:100%}
+  .atlas-terrain{fill:#819074;fill-opacity:.32;stroke:#506148;stroke-opacity:.55;stroke-width:1.5}
+  .atlas-contour{fill:none;stroke:#556748;stroke-opacity:.35;stroke-width:1}
+  .atlas-wall{fill:none;stroke:#4b513b;stroke-width:3;stroke-dasharray:10 3}
+  .atlas-route{fill:none;stroke:#a33f2c;stroke-width:3;stroke-dasharray:6 4}
+  .atlas-stop{fill:#a33f2c;stroke:#fff1ce;stroke-width:3}
+  .atlas-north{fill:#304837}
+  .route-atlas-title,.route-map-caption{position:absolute;color:#263c2c;font:700 8px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+  .route-atlas-title{top:12px;left:12px}.route-atlas-title b{color:#a33f2c}.route-map-caption{right:12px;bottom:10px}
+  .route-atlas .route-marker{position:absolute;display:flex;align-items:center;gap:4px;padding:4px 6px;background:#f7e7bf;border:1px solid #745536;color:#263c2c;box-shadow:2px 3px 0 #3a302344;font:700 8px 'IBM Plex Mono',monospace}
+  .route-marker b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#a33f2c;color:#fff0d0}.route-marker small{font:inherit}
+  .route-atlas .route-marker--maria{left:5%;bottom:13%;transform:rotate(-4deg)}
+  .route-atlas .route-marker--rose{left:39%;top:40%;transform:rotate(3deg)}
+  .route-atlas .route-marker--sina{right:4%;top:15%;transform:rotate(-3deg)}
+  .route-map-note{margin-top:0;padding:7px 10px}
+  .route-list{gap:6px}.route-list button{min-height:54px;padding:6px 10px}
+  .briefing-facts{position:relative;overflow:hidden;border:2px double #87653e;outline:1px solid #d5b47a;outline-offset:-6px;background:linear-gradient(135deg,#f8e8c4,#e3d3ac);box-shadow:4px 5px 0 rgba(35,31,22,.22)}
+  .briefing-facts-stamp{position:absolute;right:14px;top:10px;padding:5px;border:1px solid #a74b36;color:#a74b36;font:700 7px/1.1 'IBM Plex Mono',monospace;text-align:center;transform:rotate(8deg)}
+  .briefing-facts>p{padding-right:48px}.briefing-facts>div>span{border:1px solid #ab9264;background:#f4dfae}.briefing-facts>div>span:nth-child(2){background:#d5dfc4}.briefing-facts>div>span:nth-child(3){background:#e9c8a7}.briefing-facts>div>span:nth-child(4){background:#e7d9b9}
+  .mobile-hero-copy h1{color:#fff0cb;text-shadow:2px 3px 0 #17271f,4px 5px 0 #8b3d2d}
+  .mobile-hero-copy h1 em{color:#f4cb79;-webkit-text-stroke:1px #17271f;text-shadow:3px 4px 0 #7e382a}
+  .mobile-hero-copy>p{color:#fff2d2;text-shadow:0 1px 3px #18251f,0 0 8px #18251f}
+  .mobile-hero-person{inset:8% 15% 0;width:70%;height:92%}
+  .page-profile{background-image:linear-gradient(145deg,rgba(28,44,34,.82),rgba(47,38,27,.66)),url('/assets/aot/wall-city-landscape.png')}
+  .mobile-profile-portrait{background-image:linear-gradient(180deg,rgba(33,48,38,.12),rgba(24,36,28,.42)),url('/assets/aot/wall-city-landscape.png');background-size:cover;background-position:center}
+  .route-rings svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .route-rings path{fill:none;stroke:#a8432d;stroke-width:1.2;stroke-dasharray:2 2;filter:drop-shadow(0 1px #fff0cb)}
+  .route-rings span.route-marker{position:absolute;z-index:1;right:auto;bottom:auto;display:grid;justify-items:center;gap:2px;min-width:44px;padding:4px 5px;border:1px solid #82613c;background:#fff0d2;color:#344436;box-shadow:2px 3px 0 rgba(35,31,22,.22);transform:rotate(-4deg)}
+  .route-rings .route-marker b{display:grid;place-items:center;width:23px;height:23px;border-radius:45%;background:#a8432d;color:#fff0cb;font:800 8px 'IBM Plex Mono',monospace}
+  .route-rings .route-marker small{color:#344436;font:700 6px 'IBM Plex Mono',monospace;letter-spacing:.06em}
+  .route-rings .route-marker--maria{left:4%;bottom:10%}.route-rings .route-marker--rose{right:1%;top:41%;transform:rotate(4deg)}.route-rings .route-marker--sina{left:41%;top:1%}
+  .route-rings span.route-map-caption{right:-2%;bottom:-3%;font-size:6px;letter-spacing:.08em}
+  .route-map-note{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:auto;padding:9px 11px;border-top:1px solid #876844;border-bottom:1px solid #876844;background:rgba(245,230,194,.9);box-shadow:3px 4px 0 rgba(35,31,22,.16)}
+  .route-map-note span,.route-map-note>b{color:#52614d;font:700 6px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+  .route-map-note strong{grid-column:1/-1;color:#2a3328;font:900 16px/.95 'Barlow Condensed','Impact',sans-serif;letter-spacing:.04em}
+  .route-map-note strong i{color:#a8432d;font-style:normal;padding:0 3px}
+  .route-list{margin-top:0}
+  .mobile-scout-salute{display:grid;justify-items:center;gap:6px;margin-top:14px}
+  .mobile-scout-salute button{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #cfb375;background:#f5dfac;color:#22362a;font:700 8px 'IBM Plex Mono',monospace;letter-spacing:.07em}
+  .mobile-scout-salute img{width:24px;height:28px;object-fit:contain}
+  .mobile-scout-salute [role=status]{color:#e9d29c;font-size:10px;text-align:center}
+  .closing-actions{justify-content:center}
+  .closing-actions>span{flex-basis:100%;text-align:center;color:#e6cb91}
+  .score-field-notes{display:grid;gap:4px;padding:8px 10px;border-left:3px solid var(--accent);background:rgba(255,245,218,.78);box-shadow:2px 3px 0 rgba(40,35,24,.14)}
+  .score-field-notes>span{color:var(--green);font:700 7px/1.3 'IBM Plex Mono',monospace;letter-spacing:.08em}
+  .score-field-notes p{margin:0;color:#384334;font-size:8px;line-height:1.3}
+}
+@media(max-width:700px){
+  .page-closing{background:linear-gradient(105deg,rgba(20,37,30,.93),rgba(24,42,28,.83)),url('/assets/aot/season-one-visual.jpg') center 58%/cover}
+  .page-closing:after{background-image:none}
+  .page-closing .page-inner{justify-content:space-between}
+  .mobile-closing-content{display:flex;min-height:0;flex:1;flex-direction:column;justify-content:center;align-items:flex-start;padding:12px 4px}
+  .page-closing h2{font-size:clamp(65px,18vw,90px);margin:clamp(14px,3vh,28px) 0}
+  .page-closing p{margin:0;max-width:32ch;line-height:1.6}
+  .mobile-scout-salute{align-self:flex-end;margin-top:clamp(18px,4vh,36px)}
+  .mobile-scout-salute button{display:grid;justify-items:center;width:144px;gap:8px;padding:14px 10px;border:2px solid #e3c484;background:#26392d;color:#f9e5b4;box-shadow:5px 6px 0 #101b15;font:800 16px/1 'Barlow Condensed','Impact',sans-serif;text-align:center;transform:rotate(5deg)}
+  .mobile-scout-salute img{width:45px;height:55px}
+  .mobile-scout-salute button[aria-pressed="true"]{background:#a2412b}
+  .closing-actions{justify-content:flex-start;margin-top:clamp(18px,4vh,36px)}
+  .closing-actions>span{flex-basis:100%;text-align:left}
+  .page-closing .page-footer{flex:none;margin-top:0}
+}
+@keyframes wall-drift{to{transform:translate3d(8px,-10px,0) rotate(3deg)}}
+.photo-lightbox{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(12,20,15,.94)}
+.photo-lightbox-frame{display:flex;flex-direction:column;gap:12px;width:min(100%,920px);max-height:100%;padding:12px;border:2px solid #c7a05d;outline:1px solid #fff0c7;outline-offset:-7px;background:#20362a;box-shadow:8px 10px 0 rgba(0,0,0,.42)}
+.photo-lightbox-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;color:#f5e4be;font:700 10px/1.4 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.photo-lightbox-head button{flex:none;padding:8px 10px;border:1px solid #e2bf78;background:#a8432d;color:#fff0cd;font:inherit;cursor:pointer}
+.photo-lightbox-frame>img{display:block;max-width:100%;width:auto;height:auto;max-height:calc(100vh - 130px);max-height:calc(100svh - 130px);margin:auto;object-fit:contain;background:#121b16}
+.photo-lightbox-frame>p{margin:0;padding:6px 10px 2px;border-top:1px solid rgba(232,201,139,.45);color:#d8c28f;font:700 8px/1.5 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
 @media(prefers-reduced-motion:reduce){.report-reader *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>

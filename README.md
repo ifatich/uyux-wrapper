@@ -1,15 +1,21 @@
 # UI/UX Wrapped 2026 — Beyond the Walls
 
-Rapor tahunan AOT memakai Vue 3 dan Vite. Preview lokal memakai data contoh dengan bentuk yang sama seperti respons API, sehingga layout dan nilai dapat ditinjau tanpa deploy.
+Rapor tahunan AOT memakai Vue 3 dan Vite. Ada dua cara preview lokal: mockup statis untuk eksplorasi layout, dan preview live untuk melihat isi spreadsheet serta API yang sama dengan deploy.
 
-## Menjalankan mockup
+## Preview layout dengan data contoh
 
 ```sh
 npm install
 npm run dev
 ```
 
-Buka alamat lokal yang dicetak Vite dengan parameter `?demo=1` untuk melihat rapor dengan data contoh. Mode ini memakai komponen desktop dan mobile yang sama dengan rapor setelah login. Ubah nilai contoh di `src/data/demo-report.js`; refresh browser untuk melihatnya. Mode demo hanya tersedia saat development dan tidak membuka data contoh pada build produksi.
+Buka alamat lokal yang dicetak Vite dengan parameter `?demo=1` untuk melihat data contoh dari `src/data/demo-report.js`. Mode ini hanya untuk eksplorasi layout; isi pesan dan jumlah foto memang tidak sama dengan spreadsheet produksi.
+
+## Preview live yang sama dengan deploy
+
+Jalankan `npm run dev:live`, lalu buka `http://127.0.0.1:4174/` dan masuk dengan ID serta password rapor. Preview ini menjalankan halaman Vue dan endpoint `/api` melalui Vercel Dev. API membaca spreadsheet yang sama, memakai akun yang sama, dan membentuk report yang sama dengan deploy; tidak perlu deploy untuk melihat perubahan data. Mobile mengikuti urutan desktop: hero, peta ekspedisi, briefing, rapor tim, momen tim, pesan tim, profil personal, rapor personal, catatan misi, pesan personal, album personal, dan penutup. Mobile membagi jawaban panjang ke beberapa layar penuh agar tetap nyaman di-scroll.
+
+Konfigurasi lokal ada di `.env.local` dan tidak masuk Git. `DATABASE_URL` harus menunjuk ke database akun yang sudah dipakai proyek, sedangkan ID dan GID kedua spreadsheet disiapkan dari link sumber. Vercel Dev harus tetap tertaut ke proyek `uyux-wrapper`; bila baru checkout, jalankan `vercel link --repo --scope ifatichs-projects` terlebih dahulu.
 
 ## Login dan sumber data laporan
 
@@ -17,7 +23,7 @@ API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `H
 
 Spreadsheet Google menjadi sumber data rapor. Vercel membaca CSV kedua spreadsheet di server saat anggota meminta rapor, memakai cache proses selama satu menit, lalu membentuk section dari setiap kolom pertanyaan. Kolom baru otomatis tampil sebagai section tambahan. Email penilai tidak dikirim ke browser. Isi penilaian tidak disalin ke Neon; Neon hanya menyimpan akun, hash password, dan sesi.
 
-Tambahkan `REPORT_TEAM_SHEET_ID`, `REPORT_TEAM_SHEET_GID`, `REPORT_INDIVIDUAL_SHEET_ID`, dan `REPORT_INDIVIDUAL_SHEET_GID` sebagai environment variables Vercel. Untuk melihat nilai aktual dari spreadsheet di lokal, salin `.env.example` menjadi `.env.local`, isi `DATABASE_URL` dan ID/GID kedua spreadsheet, lalu jalankan `vercel dev` dan masuk dengan akun lokal. Jangan commit file environment atau masukkan kredensial database ke URL publik.
+Tambahkan `REPORT_TEAM_SHEET_ID`, `REPORT_TEAM_SHEET_GID`, `REPORT_INDIVIDUAL_SHEET_ID`, dan `REPORT_INDIVIDUAL_SHEET_GID` sebagai environment variables Vercel. Jangan commit file environment atau memasukkan kredensial database ke URL publik.
 
 Inisialisasi tabel pada database yang sudah dipilih:
 
