@@ -103,12 +103,14 @@ const pages = computed(() => {
       growthTeamScore ? `${growthTeamScore.label} memperoleh nilai ${growthTeamScore.average.toFixed(1)} dan dapat menjadi fokus pembelajaran berikutnya.` : `${team.respondentCount || 0} respons tim tercatat pada periode ini.`
     ]
   })
-  result.push({
-    id: 'team-moments', anchor: 'team-moments', type: 'photos', wall: 'maria',
-    kicker: 'WALL MARIA · THE ARCHIVE', title: 'The moments between',
-    description: `${teamPhotos.length} foto arsip perjalanan tim dari spreadsheet.`,
-    items: teamPhotos, emptyMessage: 'Belum ada foto tim pada spreadsheet.'
-  })
+  function appendPhotoPages(items, id, wall, kicker, title, description, emptyMessage) {
+    const batches = items.length ? Array.from({ length: Math.ceil(items.length / 4) }, (_, i) => items.slice(i * 4, i * 4 + 4)) : [[]]
+    batches.forEach((batch, index) => result.push({
+      id: `${id}-${index + 1}`, anchor: index === 0 ? id : undefined, type: 'photos', wall, kicker, title,
+      description, items: batch, emptyMessage
+    }))
+  }
+  appendPhotoPages(teamPhotos, 'team-moments', 'maria', 'WALL MARIA · THE ARCHIVE', 'The moments between', `${teamPhotos.length} foto arsip perjalanan tim dari spreadsheet.`, 'Belum ada foto tim pada spreadsheet.')
 
   function appendMessagePages(sections, wall, group, sectionTitle, sectionKicker, anchor) {
     if (!sections.length) return
@@ -158,12 +160,7 @@ const pages = computed(() => {
     sectionCount: personalMessages.length
   })
   appendMessagePages(personalMessages, 'sina', 'personal', 'A note just for you', 'WALL SINA · PESAN PERSONAL', 'personal-messages')
-  result.push({
-    id: 'personal-moments', anchor: 'personal-moments', type: 'photos', wall: 'sina',
-    kicker: 'WALL SINA · PERSONAL ARCHIVE', title: 'The many sides of you',
-    description: `${personalPhotos.length} foto personal dari arsip perjalanan.`,
-    items: personalPhotos, emptyMessage: 'Belum ada foto personal pada spreadsheet.'
-  })
+  appendPhotoPages(personalPhotos, 'personal-moments', 'sina', 'WALL SINA · PERSONAL ARCHIVE', 'The many sides of you', `${personalPhotos.length} foto personal dari arsip perjalanan.`, 'Belum ada foto personal pada spreadsheet.')
   result.push({ id: 'closing', type: 'closing', wall: 'closing' })
   return result.map((page, index) => ({ ...page, pageNumber: index + 1, pageCount: result.length, emblem: emblems[index % emblems.length] }))
 })
@@ -197,7 +194,10 @@ function shortRadarLabel(label) {
   ]
   return labels.find(([key]) => value.includes(key))?.[1] || String(label || '').toUpperCase().slice(0, 11)
 }
-function onImageError(event) { event.currentTarget.classList.add('image-unavailable') }
+function onImageError(event) {
+  event.currentTarget.classList.add('image-unavailable')
+  event.currentTarget.closest('.photo-card')?.classList.add('photo-unavailable')
+}
 function openPhoto(item) { activePhoto.value = item }
 function closePhoto() { activePhoto.value = null }
 function jumpTo(anchor) { document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
@@ -687,6 +687,20 @@ function updateProgress(event) {
   .page-closing .page-footer{flex:none;margin-top:0}
 }
 @media(max-width:700px){
+  .page-briefing,.page-responses{height:auto;min-height:100vh;min-height:100svh;overflow:visible}
+  .report-reader{overflow-x:hidden}
+  .page-briefing .page-ornament,.page-responses .page-ornament{display:none}
+  .page-briefing .page-inner,.page-responses .page-inner{height:auto;min-height:calc(100vh - 34px);min-height:calc(100svh - 34px)}
+  .briefing-content{min-height:0;flex:1 0 auto}
+  .briefing-quote{flex:1 0 auto;overflow:visible}
+  .briefing-quote blockquote{overflow-wrap:anywhere}
+  .response-grid{flex:1 0 auto}
+  .response-card,.response-grid--short .response-card{flex:1 0 auto;max-height:none;overflow:visible}
+  .response-card p{max-height:none;overflow:visible;overflow-wrap:anywhere;white-space:pre-wrap}
+  .photo-grid{grid-template-rows:auto repeat(2,minmax(0,1fr))}
+  .photo-card{overflow:hidden}
+  .photo-card img.image-unavailable{visibility:hidden}
+  .photo-card.photo-unavailable:before{position:absolute;inset:6px 6px 25px;display:grid;place-items:center;content:'BUKA PRATINJAU ↗';background:#d9c9a4;color:#344638;font:700 9px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-align:center}
   .page-hero:before,.page-map:before,.page-metrics:before,.page-photos:before,.page-profile:before,.page-journey:before,.page-closing:before{display:none}
   .page-hero,.page-map,.page-metrics,.page-photos,.page-profile,.page-journey,.page-closing{border-bottom:0}
   .page-hero .mobile-hero-art:before{display:none}

@@ -6,8 +6,9 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "node --env-file-if-exists=.env.local scripts/dev-live.js",
     "dev:live": "node --env-file-if-exists=.env.local scripts/dev-live.js",
+    "dev:frontend": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test",

@@ -2,18 +2,18 @@
 
 Rapor tahunan AOT memakai Vue 3 dan Vite. Ada dua cara preview lokal: mockup statis untuk eksplorasi layout, dan preview live untuk melihat isi spreadsheet serta API yang sama dengan deploy.
 
-## Preview layout dengan data contoh
+## Preview lokal dengan data live
 
 ```sh
 npm install
 npm run dev
 ```
 
-Buka alamat lokal yang dicetak Vite dengan parameter `?demo=1` untuk melihat data contoh dari `src/data/demo-report.js`. Mode ini hanya untuk eksplorasi layout; isi pesan dan jumlah foto memang tidak sama dengan spreadsheet produksi.
+Buka alamat lokal yang dicetak Vercel Dev (biasanya `http://127.0.0.1:4174/`), lalu masuk menggunakan ID dan password rapor. Frontend dan API berjalan bersama secara lokal dan memakai spreadsheet serta database yang dikonfigurasi di `.env.local`. Jangan tambahkan `?demo=1` untuk melihat data live.
 
 ## Preview live yang sama dengan deploy
 
-Jalankan `npm run dev:live`, lalu buka `http://127.0.0.1:4174/` dan masuk dengan ID serta password rapor. Preview ini menjalankan halaman Vue dan endpoint `/api` melalui Vercel Dev. API membaca spreadsheet yang sama, memakai akun yang sama, dan membentuk report yang sama dengan deploy; tidak perlu deploy untuk melihat perubahan data. Mobile mengikuti urutan desktop: hero, peta ekspedisi, briefing, rapor tim, momen tim, pesan tim, profil personal, rapor personal, catatan misi, pesan personal, album personal, dan penutup. Mobile membagi jawaban panjang ke beberapa layar penuh agar tetap nyaman di-scroll.
+`npm run dev:live` adalah alias untuk perintah tersebut. Untuk preview data contoh, tambahkan `?demo=1` pada URL; isinya berasal dari `src/data/demo-report.js`.
 
 Konfigurasi lokal ada di `.env.local` dan tidak masuk Git. `DATABASE_URL` harus menunjuk ke database akun yang sudah dipakai proyek, sedangkan ID dan GID kedua spreadsheet disiapkan dari link sumber. Vercel Dev harus tetap tertaut ke proyek `uyux-wrapper`; bila baru checkout, jalankan `vercel link --repo --scope ifatichs-projects` terlebih dahulu.
 
