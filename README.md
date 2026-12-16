@@ -29,7 +29,7 @@ Buat tiap akun secara manual di terminal interaktif. ID, nama, role, dan passwor
 npm run db:create-account
 ```
 
-Role yang didukung: `designer`, `researcher`, `illustrator`, dan `engineer`. Gunakan password unik minimal 15 karakter. Belum ada akun atau data rapor yang diisi otomatis. Setelah service dan database dikonfigurasi, jalankan `vercel dev` untuk menguji API lokal, atau gunakan deployment Preview Vercel. Akun masuk saat ini akan mendapat pesan bahwa rapornya belum tersedia sampai data rapor diintegrasikan.
+Role yang didukung: `designer`, `researcher`, `illustrator`, `engineer`, dan `member` sebagai role awal sebelum penugasan diketahui. Gunakan password unik minimal 15 karakter. Skrip `npm run db:bootstrap-team` membuat akun anggota awal dan mencetak password unik satu kali; simpan serta bagikan kredensial itu dengan aman. Skrip tidak menyimpan email. Belum ada data rapor yang diisi otomatis. Setelah service dan database dikonfigurasi, jalankan `vercel dev` untuk menguji API lokal, atau gunakan deployment Preview Vercel. Akun masuk saat ini akan mendapat pesan bahwa rapornya belum tersedia sampai data rapor diintegrasikan.
 
 ## Pemeriksaan lokal
 

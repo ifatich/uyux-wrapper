@@ -56,7 +56,7 @@ async function signOut() {
             <p role="status">Memeriksa akses…</p>
           </template>
           <template v-else-if="state === 'waiting'">
-            <span class="access-label">PERSONNEL FILE / {{ user?.role }}</span>
+            <span class="access-label">PERSONNEL FILE / {{ user?.role === 'member' ? 'ANGGOTA' : user?.role }}</span>
             <h2>Rapor belum tersedia.</h2>
             <p>Silakan kembali setelah rapormu disiapkan.</p>
             <button type="button" :disabled="busy" @click="signOut">Keluar ↗</button>

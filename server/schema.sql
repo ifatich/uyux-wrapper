@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS report_users (
   disabled BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE report_users DROP CONSTRAINT IF EXISTS report_users_role_check;
+ALTER TABLE report_users ADD CONSTRAINT report_users_role_check
+  CHECK (role IN ('designer', 'researcher', 'illustrator', 'engineer', 'member'));
 CREATE TABLE IF NOT EXISTS report_sessions (
   token_hash TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES report_users(id) ON DELETE CASCADE,

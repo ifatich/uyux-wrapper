@@ -8,7 +8,7 @@ const id = (await rl.question('ID login (3-32 karakter): ')).trim().toLowerCase(
 const displayName = (await rl.question('Nama: ')).trim()
 const role = (await rl.question('Role (designer/researcher/illustrator/engineer): ')).trim().toLowerCase()
 rl.close()
-if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id) || !displayName || displayName.length > 120 || !['designer','researcher','illustrator','engineer'].includes(role)) throw new Error('Invalid ID, name or role.')
+if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(id) || !displayName || displayName.length > 120 || !['designer','researcher','illustrator','engineer','member'].includes(role)) throw new Error('Invalid ID, name or role.')
 function readPassword() {
   return new Promise((resolve, reject) => {
     let value = ''
