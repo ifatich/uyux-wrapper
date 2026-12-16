@@ -1,3 +1,362 @@
+<script setup>
+import { onMounted } from 'vue'
+
+const props = defineProps({ report: { type: Object, default: null } })
+const emit = defineEmits(['signed-out'])
+
+const roleDetails = {
+  designer: ['Designer', 'Military Police', 'military-police.png'],
+  researcher: ['Researcher', 'Garrison', 'garrison.png'],
+  illustrator: ['Illustrator', 'Training Corps', 'training-corps.png'],
+  engineer: ['Engineer', 'Survey Corps', 'wings-of-freedom.webp'],
+  member: ['Anggota', 'Survey Corps', 'wings-of-freedom.webp']
+}
+
+function text(selector, value, root = document) {
+  const node = root.querySelector(selector)
+  if (node) node.textContent = value == null ? '' : String(value)
+  return node
+}
+
+function heading(selector, lines, root = document) {
+  const node = root.querySelector(selector)
+  if (!node) return
+  node.replaceChildren()
+  lines.forEach((line, index) => {
+    if (index) node.append(document.createElement('br'))
+    const content = typeof line === 'string' ? document.createTextNode(line) : line
+    node.append(content)
+  })
+}
+
+function updateKicker(selector, label, caption) {
+  const node = document.querySelector(selector)
+  if (!node) return
+  const number = document.createElement('span')
+  number.textContent = label
+  const separator = document.createElement('i')
+  node.replaceChildren(number, separator, document.createTextNode(` ${caption}`))
+}
+
+function formatted(value, digits = 1) {
+  if (value === null || value === undefined || value === '') return '—'
+  return Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : '—'
+}
+
+function renderChart(selector, scores) {
+  const root = document.querySelector(selector)
+  if (!root) return
+  root.replaceChildren()
+  scores.forEach(score => {
+    const row = document.createElement('div')
+    row.className = 'chart-row'
+    const label = document.createElement('span')
+    label.className = 'chart-label'
+    label.textContent = score.label
+    const bars = document.createElement('div')
+    bars.className = 'chart-bars'
+    const bar = document.createElement('div')
+    bar.className = 'bar new'
+    const fill = document.createElement('i')
+    bar.style.setProperty('--w', `${Math.max(0, Math.min(100, (Number(score.average) || 0) / 5 * 100))}%`)
+    bar.append(fill)
+    bars.append(bar)
+    const value = document.createElement('span')
+    value.className = 'chart-values'
+    value.textContent = `${formatted(score.average)} / 5.0`
+    row.append(label, bars, value)
+    root.append(row)
+  })
+}
+
+function renderGallery(selector, items, fallbackLabel) {
+  const root = document.querySelector(selector)
+  if (!root) return
+  root.replaceChildren()
+  if (!items.length) {
+    const empty = document.createElement('p')
+    empty.className = 'gallery-empty'
+    empty.textContent = fallbackLabel
+    root.append(empty)
+    return
+  }
+  items.forEach(item => {
+    const link = document.createElement('a')
+    link.className = 'gallery-item reveal in-view'
+    link.href = item.url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.setAttribute('aria-label', `Buka ${item.label}`)
+    const image = document.createElement('img')
+    image.src = item.previewUrl
+    image.alt = item.label
+    image.loading = 'lazy'
+    image.decoding = 'async'
+    const caption = document.createElement('span')
+    caption.textContent = item.label
+    link.append(image, caption)
+    root.append(link)
+  })
+}
+
+function renderMessages(report) {
+  const root = document.querySelector('#feedback-messages')
+  if (!root) return
+  root.replaceChildren()
+  const allGroups = [
+    ...(report.team?.sections || []).filter(section => section.kind === 'responses' && section.items?.length).map(section => ({ section, audience: 'Pesan untuk pasukan' })),
+    ...(report.personal?.sections || []).filter(section => section.kind === 'responses' && section.items?.length).map(section => ({ section, audience: 'Catatan untukmu' }))
+  ]
+  allGroups.forEach(({ section, audience }, index) => {
+    const group = document.createElement('section')
+    group.className = 'transmission reveal in-view'
+    const heading = document.createElement('div')
+    heading.className = 'transmission-heading'
+    const kicker = document.createElement('span')
+    kicker.className = 'micro'
+    kicker.textContent = `TRANSMISSION / ${String(index + 1).padStart(2, '0')} — ${audience}`
+    const title = document.createElement('h3')
+    title.textContent = section.title
+    const count = document.createElement('span')
+    count.className = 'message-count'
+    count.textContent = `${section.items.length} PESAN`
+    heading.append(kicker, title, count)
+    const grid = document.createElement('div')
+    grid.className = 'message-grid'
+    section.items.forEach((item, itemIndex) => {
+      const card = document.createElement('article')
+      card.className = 'message-item reveal in-view'
+      const byline = document.createElement('span')
+      byline.className = 'message-item-top'
+      byline.textContent = `✳ ANONYMOUS · ${String(itemIndex + 1).padStart(2, '0')} / ${String(section.items.length).padStart(2, '0')}`
+      const message = document.createElement('p')
+      message.textContent = item.text
+      card.append(byline, message)
+      grid.append(card)
+    })
+    group.append(heading, grid)
+    root.append(group)
+  })
+}
+
+function renderMissionCards(scores, personal) {
+  const root = document.querySelector('.mission-grid')
+  if (!root) return
+  root.replaceChildren()
+  const ordered = [...scores].filter(score => score.average != null).sort((a, b) => b.average - a.average)
+  const cards = [
+    { title: 'STRONGEST\nASPECTS', rows: ordered.slice(0, 3), icon: '↗', description: 'Area dengan nilai tertinggi pada penilaian rekan setim.' },
+    { title: 'NEXT\nEXPEDITION', rows: ordered.slice(-3).reverse(), icon: '✳', description: 'Area yang dapat menjadi fokus untuk perjalanan selanjutnya.' },
+    { title: 'RESPONSE\nRECORD', rows: [{ label: 'Penilaian individu', average: personal.responseCount }, { label: 'Rerata personal', average: personal.average }, { label: 'Section jawaban', average: (personal.sections || []).filter(section => section.kind === 'responses').length }], icon: '✦', description: 'Ringkasan jumlah penilaian dan section yang tersedia di arsip.' }
+  ]
+  cards.forEach((entry, index) => {
+    const card = document.createElement('article')
+    card.className = 'mission reveal in-view'
+    const top = document.createElement('div')
+    top.className = 'mission-top'
+    const mission = document.createElement('span')
+    mission.textContent = `MISSION ${String(index + 1).padStart(2, '0')}`
+    const icon = document.createElement('span')
+    icon.textContent = entry.icon
+    top.append(mission, icon)
+    const title = document.createElement('h3')
+    entry.title.split('\n').forEach((line, lineIndex) => {
+      if (lineIndex) title.append(document.createElement('br'))
+      title.append(document.createTextNode(line))
+    })
+    card.append(top, title)
+    entry.rows.forEach(row => {
+      const line = document.createElement('div')
+      line.className = 'mission-row'
+      const label = document.createElement('span')
+      label.textContent = row.label
+      const value = document.createElement('b')
+      const isCount = row.label === 'Penilaian individu' || row.label === 'Section jawaban'
+      value.textContent = isCount ? String(row.average ?? 0) : formatted(row.average, row.label === 'Rerata personal' ? 2 : 1)
+      line.append(label, value)
+      card.append(line)
+    })
+    const note = document.createElement('p')
+    note.textContent = entry.description
+    card.append(note)
+    root.append(card)
+  })
+}
+
+function populateReport(report) {
+  const year = report.year || 2026
+  const profile = report.profile || {}
+  const team = report.team || { scores: [], sections: [] }
+  const personal = report.personal || { scores: [], sections: [], photos: [], responseCount: 0 }
+  const name = profile.displayName || personal.targetName || 'Anggota Survey Corps'
+  const role = roleDetails[profile.role] || roleDetails.member
+  const crest = `/assets/aot/${role[2]}`
+  document.body.dataset.theme = 'aot'
+  document.body.dataset.reportRole = profile.role || 'member'
+  document.title = `UI/UX Wrapped ${year} — ${name}`
+  const title = document.querySelector('#hero-title')
+  if (title) title.innerHTML = '<strong>BEYOND</strong><em>THE WALLS</em>'
+  const heroLabel = document.querySelector('.hero-label')
+  if (heroLabel) {
+    const logo = document.createElement('img')
+    logo.src = '/assets/aot/anime-wordmark.svg'
+    logo.alt = 'Attack on Titan'
+    heroLabel.replaceChildren(logo)
+  }
+  text('.hero-meta span:first-child', 'SURVEY CORPS / EXPEDITION RECORD')
+  text('.hero-meta span:last-child', `NO. 001 — ${year}`)
+  text('.hero-rule span:first-child', `UI/UX WRAPPED ${year}`)
+  text('.hero-rule span:last-child', 'EXPEDITION LOG / PERSONAL FILE')
+  text('.hero-copy > p', `Setiap tim punya cerita. Ini adalah rekaman perjalanan, pencapaian, dan orang-orang yang berjalan bersamamu pada ${year}.`)
+  const heroButton = document.querySelector('.hero-copy .button')
+  if (heroButton) { heroButton.href = '#expedition-map'; heroButton.innerHTML = 'BUKA PETA <span>↘</span>' }
+  text('.hero-bottom span:first-child', 'JURNAL EKSPEDISI')
+  text('.hero-bottom span:last-child', `${name.toUpperCase()} / ${role[0].toUpperCase()}`)
+  text('.art-caption span', 'THE SURVEY CORPS EDITION')
+  text('.art-caption b', `${year} / ${name.toUpperCase()}`)
+  const landscape = document.querySelector('.hero-landscape')
+  if (landscape) landscape.src = '/assets/aot/wall-city-landscape.png'
+  const portrait = document.querySelector('.hero-person')
+  if (portrait) { portrait.src = '/assets/aot/dummy-scout.webp'; portrait.alt = `Potret ilustrasi Survey Corps untuk ${name}` }
+  const emblem = document.querySelector('.scout-insignia img')
+  if (emblem) emblem.src = crest
+  text('.scout-insignia span', `${role[1].toUpperCase()}\n${year} EXPEDITION`)
+  const marquee = document.querySelector('.marquee div')
+  if (marquee) marquee.innerHTML = `BEYOND THE WALLS <span>✦</span> ${role[1].toUpperCase()} <span>✦</span> THE ${year} EXPEDITION <span>✦</span> BEYOND THE WALLS <span>✦</span> ${role[1].toUpperCase()} <span>✦</span>`
+
+  const map = document.querySelector('#expedition-map')
+  if (map) map.hidden = false
+  ;['.expedition-sticker', '.expedition-panel-note', '.team-scout-panel', '.personal-crest', '.profile-archive-seal', '.scout-salute'].forEach(selector => {
+    const ornament = document.querySelector(selector)
+    if (ornament) ornament.hidden = false
+  })
+  const teamCrest = document.querySelector('.team-scout-crest img')
+  if (teamCrest) teamCrest.src = crest
+  text('.team-scout-panel > span', role[1])
+  const salute = document.querySelector('.scout-salute')
+  const saluteButton = salute?.querySelector('button')
+  if (saluteButton && !saluteButton.dataset.bound) {
+    saluteButton.dataset.bound = 'true'
+    saluteButton.addEventListener('click', () => {
+      const active = saluteButton.getAttribute('aria-pressed') === 'true'
+      saluteButton.setAttribute('aria-pressed', String(!active))
+      text('span', active ? 'Beri salam Survey Corps' : 'Shinzou wo sasageyo!', saluteButton)
+      text('[role="status"]', active ? '' : `Sampai jumpa di ekspedisi berikutnya, ${name}!`, salute)
+    })
+  }
+  const teamCount = team.respondentCount || 0
+  const totalTeamResponses = team.submittedResponses || teamCount
+  const numberCards = document.querySelectorAll('.numbers > div')
+  const numberValues = [[totalTeamResponses, 'RESPONS TIM', 'FORMULIR TERKUMPUL'], [teamCount, 'PENILAI TIM', 'RESPONDEN UNIK'], [formatted(team.average, 2), 'RERATA TIM', 'DARI SKALA 5']]
+  numberCards.forEach((card, index) => {
+    const entry = numberValues[index]
+    if (!entry) return
+    text('span', entry[1], card); text('strong', entry[0], card); text('small', entry[2], card)
+  })
+  const commanderMessage = (team.sections || []).find(section => section.kind === 'responses' && section.items?.length)?.items?.[0]?.text
+  text('.message-card blockquote', commanderMessage || `Catatan ekspedisi ${year} merangkum pencapaian, pembelajaran, dan langkah yang ditempuh bersama.`)
+  text('.signature strong', 'TIM SURVEY CORPS')
+  text('.signature small', 'RINGKASAN EKSPEDISI')
+  const about = document.querySelectorAll('.about-card p')
+  if (about[0]) about[0].textContent = `Rapor ${year} untuk ${name}, disusun dari data penilaian tim dan individu.`
+  if (about[1]) about[1].textContent = `${teamCount} anggota tim mengirim penilaian tim. Tanggapan personal hanya memuat masukan yang ditujukan kepadamu.`
+  if (about[2]) about[2].textContent = `${personal.responseCount || 0} penilaian individu tersedia di arsipmu.`
+  text('.about-card small', `SURVEY CORPS · DATA ${year}`)
+
+  updateKicker('.team .section-head .kicker', '01 / WALL MARIA', 'RAPOR TIM')
+  text('.team .section-aside', `${team.scores?.length || 0} ASPEK PENILAIAN.\nRINGKASAN PASUKAN. ↘`)
+  text('.team .panel-top .micro', `TEAM PERFORMANCE / ${year}`)
+  const teamLegend = document.querySelector('.team .legend')
+  if (teamLegend) teamLegend.textContent = String(year)
+  renderChart('#team-chart', team.scores || [])
+  text('.team .analysis-card .micro', 'FIELD NOTES / TEAM')
+  const topTeam = [...(team.scores || [])].filter(score => score.average != null).sort((a, b) => b.average - a.average)[0]
+  const lowTeam = [...(team.scores || [])].filter(score => score.average != null).sort((a, b) => a.average - b.average)[0]
+  const teamPair = document.querySelector('.team .score-pair')
+  if (teamPair) {
+    const cells = teamPair.querySelectorAll('div')
+    text('small', 'RERATA', cells[0]); text('strong', formatted(team.average, 2), cells[0])
+    text('small', 'RESPONDEN', cells[1]); text('strong', teamCount, cells[1])
+    text('span', '·', teamPair)
+  }
+  heading('.team .analysis-card h3', ['TEAM', topTeam ? 'STRENGTH' : 'REPORT'])
+  const teamNotes = document.querySelectorAll('.team .analysis-card p')
+  if (teamNotes[0]) teamNotes[0].textContent = topTeam ? `${topTeam.label} menjadi aspek terkuat dengan nilai ${formatted(topTeam.average)} dari 5.` : 'Data penilaian tim belum tersedia.'
+  if (teamNotes[1]) teamNotes[1].textContent = lowTeam ? `${lowTeam.label} memperoleh nilai ${formatted(lowTeam.average)} dan dapat menjadi fokus pembelajaran berikutnya.` : `${teamCount} respons tim tercatat pada periode ini.`
+  const teamStamp = document.querySelector('.team .analysis-stamp')
+  if (teamStamp) teamStamp.innerHTML = `TEAM<br>ASSEMBLED <span>✳</span>`
+  const teamPhotos = (team.sections || []).filter(section => section.kind === 'photos').flatMap(section => section.items || [])
+  renderGallery('#team-gallery', teamPhotos, 'Belum ada foto tim pada spreadsheet.')
+  const teamGalleryDescription = document.querySelector('.moments .gallery-heading p')
+  if (teamGalleryDescription) teamGalleryDescription.textContent = `${teamPhotos.length} foto arsip perjalanan tim dari spreadsheet.`
+  text('.moments .gallery-heading span', `TEAM ARCHIVE / ${String(teamPhotos.length).padStart(2, '0')} ITEMS`)
+
+  text('.personal-intro .personal-dossier .micro', 'PERSONNEL FILE / DECLASSIFIED')
+  const personalHeading = document.querySelector('.personal-row h2')
+  if (personalHeading) {
+    const nameLine = document.createElement('em')
+    nameLine.textContent = `${name.toUpperCase()}.`
+    heading('.personal-row h2', ['DEAR', nameLine])
+  }
+  text('.personal-row > div > p', 'AND NOW, THE SPOTLIGHT IS ON YOU.')
+  text('.personal-role', `${name.toUpperCase()} ✦ ${role[0].toUpperCase()} · ${role[1].toUpperCase()}`)
+  const introPortrait = document.querySelector('.personal-photo img')
+  if (introPortrait) { introPortrait.src = '/assets/aot/dummy-scout.webp'; introPortrait.alt = `Potret ilustrasi Survey Corps untuk ${name}` }
+  const personalCrest = document.querySelector('.personal-crest')
+  if (personalCrest) { personalCrest.src = crest; personalCrest.hidden = false }
+  const profileSeal = document.querySelector('.profile-archive-seal')
+  if (profileSeal) { profileSeal.hidden = false; const sealImg = profileSeal.querySelector('img'); if (sealImg) sealImg.src = crest; text('span:first-child', role[1], profileSeal) }
+
+  updateKicker('.performance .section-head .kicker', '02 / WALL ROSE', 'PERSONAL PERFORMANCE')
+  text('.performance .section-aside', `NILAI RATA-RATA DARI\n${personal.responseCount || 0} PENILAI. ↘`)
+  text('.performance .panel-top .micro', `PERSONAL PERFORMANCE / ${year}`)
+  const personalLegend = document.querySelector('.performance .legend')
+  if (personalLegend) personalLegend.textContent = String(year)
+  renderChart('#personal-chart', personal.scores || [])
+  text('.performance .analysis-card .micro', `FIELD NOTES / ${name.toUpperCase()}`)
+  const personalPair = document.querySelector('.performance .score-pair')
+  if (personalPair) {
+    const cells = personalPair.querySelectorAll('div')
+    text('small', 'RERATA', cells[0]); text('strong', formatted(personal.average, 2), cells[0])
+    text('small', 'PENILAIAN', cells[1]); text('strong', personal.responseCount || 0, cells[1])
+    text('span', '·', personalPair)
+  }
+  const best = [...(personal.scores || [])].filter(score => score.average != null).sort((a, b) => b.average - a.average)[0]
+  const growth = [...(personal.scores || [])].filter(score => score.average != null).sort((a, b) => a.average - b.average)[0]
+  heading('.performance .analysis-card h3', best ? [best.label.toUpperCase(), 'STANDS OUT.'] : ['YOUR', 'FIELD REPORT.'])
+  const notes = document.querySelectorAll('.performance .analysis-card p')
+  if (notes[0]) notes[0].textContent = best ? `${name} menonjol pada ${best.label.toLowerCase()} dengan nilai ${formatted(best.average)}.` : 'Belum ada penilaian individu yang tercatat untuk anggota ini.'
+  if (notes[1]) notes[1].textContent = growth ? `${growth.label} dapat menjadi fokus pengembangan pada ekspedisi berikutnya.` : 'Section personal akan terisi saat respons untukmu tersedia.'
+
+  updateKicker('.journey .section-head .kicker', '03 / WALL ROSE', 'MISSION LOG')
+  const journeyHeading = document.querySelector('.journey .section-head h2')
+  if (journeyHeading) {
+    const emphasis = document.createElement('em')
+    emphasis.textContent = 'YOUR IMPACT.'
+    heading('.journey .section-head h2', ['YOUR YEAR.', emphasis])
+  }
+  text('.journey .section-aside', 'CATATAN DIAMBIL DARI\nPENILAIAN TAHUN INI. ↘')
+  renderMissionCards(personal.scores || [], personal)
+  updateKicker('.feedback .section-head .kicker', '04 / WALL SINA', 'TRANSMISSIONS')
+  text('.feedback-intro span', `ANONYMOUS FEEDBACK / ${year}`)
+  text('.feedback-intro p', 'Apresiasi dan masukan dari rekan setim, dikelompokkan sesuai pertanyaan pada spreadsheet.')
+  renderMessages(report)
+  const personalPhotos = personal.photos || (personal.sections || []).filter(section => section.kind === 'photos').flatMap(section => section.items || [])
+  renderGallery('#personal-gallery', personalPhotos, 'Belum ada foto personal pada spreadsheet.')
+  const personalGalleryDescription = document.querySelector('.you .gallery-heading p')
+  if (personalGalleryDescription) personalGalleryDescription.textContent = `${personalPhotos.length} foto personal dari arsip perjalanan.`
+  text('.you .gallery-heading span', `PERSONAL ARCHIVE / ${String(personalPhotos.length).padStart(2, '0')} ITEMS`)
+  updateKicker('.you .section-head .kicker', '05 / WALL SINA', 'PERSONAL ARCHIVE')
+  text('.closing-inner > p', `Terima kasih, ${name}, sudah berjalan bersama pasukan. Sampai di ekspedisi berikutnya!`)
+  text('.closing-action > span', `SEE YOU ON WRAPPED ${year + 1}!`)
+  const footer = document.querySelector('.closing footer span:last-child')
+  if (footer) footer.textContent = `${name.toUpperCase()} — PERSONAL FILE`
+  document.querySelectorAll('.reveal').forEach(node => node.classList.add('in-view'))
+}
+
+onMounted(() => { if (props.report) populateReport(props.report) })
+</script>
+
 <template>
 <main id="top" tabindex="-1">
 <section class="hero" aria-labelledby="hero-title"><div class="hero-texture"></div><div class="hero-ring ring-one"></div><div class="hero-ring ring-two"></div><div class="hero-inner"><div class="hero-meta"><span>CLASSIFIED / PERSONAL FILE</span><span>NO. 001 — 2026</span></div><div class="hero-copy"><div class="hero-label"><i></i> THE ANNUAL REPORT</div><h1 id="hero-title"><span>THE</span><strong>DOOMSDAY</strong><em>FILES<span>™</span></em></h1><div class="hero-rule"><span>UI/UX WRAPPED 2026</span><span>PERSONNEL FILE / 01</span></div><p>Setiap tim punya cerita. Ini adalah rekaman perjalanan, pencapaian, dan orang-orang di balik tahun 2026.</p><a href="#briefing" class="button">BUKA LAPORAN <span>↘</span></a><a class="cover-return" href="#cover" hidden>Lihat cover</a></div><div class="scout-insignia" aria-hidden="true"><img src="assets/aot/wings-of-freedom.webp" alt=""><span>SURVEY CORPS<br>2026 EXPEDITION</span></div><div class="hero-art" aria-hidden="true"><div class="art-glow"></div><img class="hero-landscape" src="assets/aot/wall-city-landscape.png" alt=""><img class="hero-person" src="assets/aot/dummy-scout.webp" alt=""><div class="art-caption"><span>THE DOOMSDAY EDITION</span><b>01 / 15</b></div></div><div class="expedition-sticker" hidden aria-hidden="true"><img src="assets/titan-sticker.webp" alt="" width="800" height="534"></div>
@@ -45,4 +404,10 @@
   <p role="status"></p>
 </div><div class="closing-action"><span>SEE YOU ON WRAPPED 2026!</span><a href="#top">BACK TO TOP ↑</a></div></div><footer><span>UI/UX WRAPPED 2026 / SURVEY CORPS</span><span>ARKA PRADANA — PERSONAL FILE</span></footer></section>
 </main>
+<button v-if="report" class="live-signout" type="button" @click="emit('signed-out')">KELUAR DARI RAPOR ↗</button>
 </template>
+
+<style scoped>
+.live-signout { position: fixed; z-index: 50; top: 14px; right: 16px; padding: 9px 13px; border: 1px solid #d6bc84; background: #20362a; color: #fff0cb; font: 700 10px 'IBM Plex Mono', monospace; letter-spacing: .08em; cursor: pointer; }
+@media (max-width: 700px) { .live-signout { top: 8px; right: 10px; padding: 7px 9px; font-size: 8px; } }
+</style>

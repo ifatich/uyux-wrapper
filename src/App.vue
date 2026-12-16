@@ -2,10 +2,10 @@
 import { nextTick, onMounted, ref } from 'vue'
 import AccessGate from './components/AccessGate.vue'
 import CoverSection from './components/CoverSection.vue'
+import AuthenticatedReport from './components/AuthenticatedReport.vue'
 import DesktopReport from './components/DesktopReport.vue'
 import MobileReport from './components/MobileReport.vue'
 import PhotoViewer from './components/PhotoViewer.vue'
-import ReportDashboard from './components/ReportDashboard.vue'
 
 const state = ref('checking')
 const user = ref(null)
@@ -64,6 +64,6 @@ async function reportSignedOut() {
       <PhotoViewer />
     </Teleport>
   </template>
-  <ReportDashboard v-else-if="state === 'report' && report" :report="report" @signed-out="reportSignedOut" />
+  <AuthenticatedReport v-else-if="state === 'report' && report" :report="report" @signed-out="reportSignedOut" />
   <AccessGate v-else :state="state" :user="user" :service-error="serviceError" :report-error="reportError" @signed-in="signedIn" @signed-out="accessSignedOut" @retry-report="loadReport" />
 </template>
