@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { newDb } from 'pg-mem'
 import { hashPassword } from '../server/security.js'
@@ -15,21 +14,21 @@ test('server sessions isolate reports and reject forged access', async () => {
   const { Pool } = memory.adapters.createPg()
   const pool = new Pool()
   await pool.query(await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8'))
-  const first = randomUUID(), second = randomUUID()
+  const first = 'arka-001', second = 'anggota-002'
   const password = 'a private test password'
   const hash = await hashPassword(password)
-  await pool.query('INSERT INTO report_users (id,email,display_name,role,password_hash) VALUES ($1,$2,$3,$4,$5)', [first,'one@example.test','One','engineer',hash])
-  await pool.query('INSERT INTO report_users (id,email,display_name,role,password_hash) VALUES ($1,$2,$3,$4,$5)', [second,'two@example.test','Two','designer',hash])
+  await pool.query('INSERT INTO report_users (id,display_name,role,password_hash) VALUES ($1,$2,$3,$4)', [first,'One','engineer',hash])
+  await pool.query('INSERT INTO report_users (id,display_name,role,password_hash) VALUES ($1,$2,$3,$4)', [second,'Two','designer',hash])
   await pool.query('INSERT INTO private_reports (owner_id,payload) VALUES ($1,$2)', [first, JSON.stringify({ title: 'first private report' })])
   await pool.query('INSERT INTO private_reports (owner_id,payload) VALUES ($1,$2)', [second, JSON.stringify({ title: 'second private report' })])
   const session = createSessionHandler(pool)
   const report = createReportHandler(pool)
   assert.equal((await report(request('/api/report'))).status, 401)
-  const oversized = await session(request('/api/session', { method:'POST', headers:{origin,'content-type':'application/json','content-length':'3000'},body:JSON.stringify({ email:'one@example.test',password:'x'.repeat(3000) }) }))
+  const oversized = await session(request('/api/session', { method:'POST', headers:{origin,'content-type':'application/json','content-length':'3000'},body:JSON.stringify({ id:first,password:'x'.repeat(3000) }) }))
   assert.equal(oversized.status, 413)
-  assert.equal((await session(request('/api/session', { method: 'POST', headers: { origin:'https://attacker.test','content-type':'application/json' }, body: JSON.stringify({email:'one@example.test',password}) }))).status, 403)
-  assert.equal((await session(request('/api/session', { method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:'one@example.test',password:'wrong password'}) }))).status, 401)
-  const login = await session(request('/api/session', { method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:'one@example.test',password}) }))
+  assert.equal((await session(request('/api/session', { method: 'POST', headers: { origin:'https://attacker.test','content-type':'application/json' }, body: JSON.stringify({id:first,password}) }))).status, 403)
+  assert.equal((await session(request('/api/session', { method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({id:first,password:'wrong password'}) }))).status, 401)
+  const login = await session(request('/api/session', { method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({id:first,password}) }))
   assert.equal(login.status, 200)
   const cookie = login.headers.get('set-cookie')
   assert.match(cookie, /HttpOnly/)

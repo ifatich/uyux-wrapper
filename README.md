@@ -13,7 +13,7 @@ Buka alamat Vite dengan parameter `?demo=1` untuk melihat mockup interaktif. Mod
 
 ## Fondasi akses privat
 
-API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `HttpOnly`, `Secure`, serta `SameSite=Strict`. Browser tidak menerima password atau token sesi. Endpoint rapor mengambil pemilik dari sesi dan selalu mencari rapor milik akun itu; ID dari query tidak dipakai untuk menentukan pemilik.
+API Vercel memakai Node.js, PostgreSQL, hash password scrypt, dan cookie sesi `HttpOnly`, `Secure`, serta `SameSite=Strict`. Anggota masuk dengan ID dan password, tanpa email. Browser tidak menerima password atau token sesi. Endpoint rapor mengambil pemilik dari sesi dan selalu mencari rapor milik akun itu; ID dari query tidak dipakai untuk menentukan pemilik.
 
 Siapkan PostgreSQL terkelola untuk deployment Vercel, lalu masukkan `DATABASE_URL` sebagai environment variable rahasia di Vercel. Untuk pengembangan lokal, salin `.env.example` menjadi `.env.local` dan isi connection string pribadi. Jangan commit file environment atau masukkan kredensial ke URL publik.
 
@@ -23,7 +23,7 @@ Inisialisasi tabel pada database yang sudah dipilih:
 npm run db:init
 ```
 
-Buat tiap akun secara manual di terminal interaktif. Nama, email, role, dan password dimasukkan saat diminta; password tidak ditampilkan atau disimpan di source code:
+Buat tiap akun secara manual di terminal interaktif. ID, nama, role, dan password dimasukkan saat diminta; password tidak ditampilkan atau disimpan di source code:
 
 ```sh
 npm run db:create-account

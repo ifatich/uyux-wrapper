@@ -46,8 +46,8 @@ export function createSessionHandler(pool) {
         // entry so a client cannot evade the rate limit by spoofing the first.
         const forwarded = (request.headers.get('x-forwarded-for') || '').split(',').map(value => value.trim()).filter(Boolean)
         const ip = (forwarded.at(-1) || 'unknown').slice(0, 64)
-        const result = await service.login(input.email, input.password, ip)
-        return result ? json({ user: publicUser(result.user) }, 200, { 'Set-Cookie': sessionCookie(result.token) }) : json({ error: 'Email atau password tidak sesuai.' }, 401)
+        const result = await service.login(input.id, input.password, ip)
+        return result ? json({ user: publicUser(result.user) }, 200, { 'Set-Cookie': sessionCookie(result.token) }) : json({ error: 'ID atau password tidak sesuai.' }, 401)
       }
       if (request.method === 'DELETE') {
         if (!sameOrigin(request)) return json({ error: 'Invalid request' }, 403)

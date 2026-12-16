@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 const props = defineProps({ state: { type: String, required: true }, user: { type: Object, default: null }, serviceError: { type: Boolean, default: false } })
 const emit = defineEmits(['signed-in', 'signed-out'])
-const email = ref('')
+const loginId = ref('')
 const password = ref('')
 const busy = ref(false)
 const error = ref('')
@@ -13,9 +13,9 @@ async function signIn() {
   busy.value = true
   error.value = ''
   try {
-    const response = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value, password: password.value }), credentials: 'same-origin', cache: 'no-store' })
+    const response = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: loginId.value, password: password.value }), credentials: 'same-origin', cache: 'no-store' })
     password.value = ''
-    if (response.status === 401) { error.value = 'Email atau password tidak sesuai.'; return }
+    if (response.status === 401) { error.value = 'ID atau password tidak sesuai.'; return }
     if (!response.ok) { error.value = 'Layanan akses belum tersedia. Coba lagi nanti.'; return }
     const result = await response.json()
     emit('signed-in', result.user)
@@ -29,7 +29,7 @@ async function signOut() {
   try {
     const response = await fetch('/api/session', { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' })
     if (!response.ok) throw new Error('sign out failed')
-    email.value = ''
+    loginId.value = ''
     emit('signed-out')
   } catch { error.value = 'Tidak dapat keluar. Coba lagi.' }
   finally { busy.value = false }
@@ -64,8 +64,8 @@ async function signOut() {
           <form v-else @submit.prevent="signIn">
             <span class="access-label">PERSONNEL FILE / LOGIN</span>
             <h2>Masuk ke rapormu.</h2>
-            <label for="access-email">Email</label>
-            <input id="access-email" v-model.trim="email" type="email" autocomplete="username" required maxlength="254" placeholder="nama@email.com">
+            <label for="access-id">ID anggota</label>
+            <input id="access-id" v-model.trim="loginId" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,31}" placeholder="contoh: arka-001">
             <label for="access-password">Password</label>
             <input id="access-password" v-model="password" type="password" autocomplete="current-password" required maxlength="256">
             <p v-if="error || serviceError" class="access-error" role="alert">{{ error || 'Layanan akses belum tersedia. Coba lagi nanti.' }}</p>
