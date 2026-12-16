@@ -331,7 +331,8 @@ function updateProgress(event) {
           <header class="page-heading">
             <div>
               <span class="wall-tab">{{ page.kicker }}</span>
-              <h2 v-if="page.type === 'journey' || page.id === 'personal-scores'">YOUR YEAR.<br><em>YOUR IMPACT.</em></h2>
+              <h2 v-if="page.type === 'responses'">{{ page.questionTitle }}<i>.</i></h2>
+              <h2 v-else-if="page.type === 'journey' || page.id === 'personal-scores'">YOUR YEAR.<br><em>YOUR IMPACT.</em></h2>
               <h2 v-else-if="page.id === 'team-scores'">STRONGER<br><em>TOGETHER.</em></h2>
               <h2 v-else>{{ page.title }}<i>.</i></h2>
               <p v-if="page.sourceQuestion" class="source-question">{{ page.sourceQuestion }}</p>
@@ -371,11 +372,12 @@ function updateProgress(event) {
           </div>
 
           <div v-else-if="page.type === 'responses'" class="response-grid" :class="{ 'response-grid--short': page.items.every(item => String(item.text || '').length <= 35) }">
-            <div class="response-context"><span>QUESTION / {{ page.questionNumber.toString().padStart(2, '0') }} · {{ page.batchNumber }} / {{ page.batchCount }}</span><h3>{{ page.questionTitle }}</h3><p v-if="page.sourceQuestion">{{ page.sourceQuestion }}</p></div>
-            <article v-for="(item, index) in page.items" :key="`${page.id}-${index}`" class="response-card">
+            <div class="response-context"><span>QUESTION / {{ page.questionNumber.toString().padStart(2, '0') }} · {{ page.batchNumber }} / {{ page.batchCount }}</span></div>
+            <article v-for="(item, index) in page.items" :key="`${page.id}-${index}`" class="response-card" :data-record="(page.itemOffset + index + 1).toString().padStart(2, '0')">
               <div class="response-top"><span>✳ ANONYMOUS</span><span>{{ (page.itemOffset + index + 1).toString().padStart(2, '0') }}</span></div>
               <p>{{ item.text }}</p>
               <img :src="emblems[(page.pageNumber + page.itemOffset + index) % emblems.length]" alt="" class="response-emblem">
+              <div class="response-credit" aria-hidden="true"><span>SURVEY CORPS / TRANSMISSION</span><span>{{ report.year || 2026 }} ✦</span></div>
             </article>
           </div>
 
@@ -724,8 +726,92 @@ function updateProgress(event) {
   .journey-card{border:0;outline:0;box-shadow:4px 4px 0 #14251caa;padding:10px 14px;border-left:5px solid #ad4a31}
   .journey-card--lead{background:#efd090}.journey-card--summary{background:#c8d4b5;border-left-color:#395f45}
   .journey-card h3{color:#21362a}.journey-card>span{letter-spacing:.1em}
+  .journey-content{gap:10px;padding:12px 0}
+  .journey-card{isolation:isolate;justify-content:center;gap:5px;padding:14px 16px 12px 19px;color:#1c3024;background:#f1e5c4;border-left:0;box-shadow:4px 5px 0 #101c16bb}
+  .journey-card--lead{background:#f2d08a}.journey-card--summary{background:#cedabb}
+  .journey-card:before{position:absolute;z-index:-1;right:9px;top:4px;content:'02';color:#263b2a;opacity:.08;font:900 clamp(76px,23vw,115px)/1 'Barlow Condensed','Impact',sans-serif;letter-spacing:-.07em}
+  .journey-card--lead:before{content:'01'}.journey-card--summary:before{content:'03'}
+  .journey-card:after{position:absolute;right:0;top:0;width:36px;height:36px;content:'';background:linear-gradient(135deg,transparent 49%,#a8432d 50%);opacity:.85}
+  .journey-card>span{align-self:flex-start;max-width:calc(100% - 34px);padding:4px 7px;background:#213a2b;color:#fff2cf;font-size:7px;line-height:1.2}
+  .journey-card h3{margin:4px 0;font-size:clamp(21px,6vw,28px);line-height:.9;color:#1b3024}
+  .journey-card h3 em{color:#8b3024}
+  .journey-score{position:relative;z-index:1;align-items:baseline;padding:3px 0;border-color:#59684a66;color:#1c3024;font-size:10px;font-weight:600;line-height:1.25}
+  .journey-score span{min-width:0;color:#1c3024}.journey-score b{color:#7d2d22;font-size:11px}
+  .journey-card>p{position:relative;z-index:1;color:#26392b;font-size:9px;line-height:1.35}
+  .journey-counts strong{color:#7d2d22}.journey-counts small{color:#26392b;font-size:7px}
   .page-closing h2{transform:rotate(-2deg);transform-origin:left;text-shadow:3px 4px 0 #14251d,5px 6px 0 #9e422e}
   .page-closing .page-kicker{display:inline-block;padding:7px 10px;background:#a8432d;color:#fff1d0;box-shadow:3px 3px 0 #14251d}
+  /* Expedition poster treatment across the mobile report. */
+  .page-heading{border-bottom:2px solid #334c38;padding-bottom:12px}
+  .page-heading h2{letter-spacing:-.025em;text-shadow:2px 3px 0 rgba(244,220,168,.9)}
+  .page-heading h2 em{font-style:normal;color:#993b2b}
+  .wall-tab{transform:rotate(-1deg);background:#a8432d;color:#fff3d3;box-shadow:3px 3px 0 #283c2d}
+  .heading-mark{background:#efe2bf;border:1px solid #65543a;box-shadow:3px 3px 0 #283c2d66}
+  .heading-mark span{color:#293d2e}
+  .page-footer{color:#293d2e;border-color:#52644b;font-weight:700}
+  .page-map .page-heading h2,.page-photos .page-heading h2,.page-responses .page-heading h2,.page-briefing .page-heading h2,.page-metrics .page-heading h2{color:#1d3025}
+  .route-atlas{outline:0;border:2px solid #253a2d;box-shadow:5px 5px 0 #a8432d}
+  .route-list button{background:#f5e5bf;border:0;border-left:5px solid #a8432d;box-shadow:3px 4px 0 #273a2c99;color:#1d3025}
+  .route-list button small{color:#344a38}
+  .briefing-quote{isolation:isolate;border:0;outline:0;border-left:5px solid #a8432d;background:#f5e6c4;box-shadow:5px 5px 0 #263a2c66}
+  .briefing-quote:after{position:absolute;z-index:-1;right:12px;top:8px;content:'01';color:#263b2a;opacity:.08;font:900 100px/.9 'Barlow Condensed','Impact',sans-serif}
+  .briefing-quote blockquote{position:relative;z-index:1;color:#1b3024}
+  .briefing-facts{background:#e9d4a7;border:0;outline:0;border-left:5px solid #284737}
+  .response-card{isolation:isolate;border:0;outline:0;border-left:4px solid #a8432d;background:#f7e9c9;box-shadow:4px 4px 0 #26392b55;transform:none!important}
+  .response-card:nth-of-type(even){background:#e7e7cb;border-left-color:#365843}
+  .response-card{padding:clamp(14px,4vw,19px);background-image:linear-gradient(145deg,rgba(255,248,226,.6),transparent 58%)}
+  .response-card:before{display:block;position:absolute;z-index:-1;right:12px;top:12px;content:'✦';color:#a8432d;opacity:.24;font:900 42px/1 'Barlow Condensed','Impact',sans-serif}
+  .response-card:after{right:8px;bottom:6px;color:#a8432d}
+  .response-top{padding:0 0 7px;border-color:#74816a;color:#304c39}
+  .response-top span:first-child{padding:3px 6px;background:#284335;color:#fff2d0}
+  .response-card p{color:#1d3025}
+  .response-emblem{opacity:.12}
+  .gallery-context{border-color:#52644b}.gallery-context span,.gallery-context p{color:#293d2e}
+  .photo-card{padding:6px;background:#f6e8c9;border:0;border-bottom:4px solid #a8432d;box-shadow:4px 4px 0 #26392b88;transform:none!important}
+  .photo-card:nth-of-type(even){border-bottom-color:#355b43}
+  .photo-card span{color:#20382b}
+  .metric-row{background:#f5e9cd;border:0;border-left:4px solid #a8432d;box-shadow:3px 3px 0 #26392b55;color:#20382b}
+  .metric-title,.metric-row small{color:#20382b}
+  .score-field-notes{background:#f4e4bf;color:#20382b}
+  .score-field-notes p{color:#20382b}
+  .response-context{padding:4px 0 9px;border-bottom:2px solid #36523e}
+  .response-context>span,.gallery-context>span{display:inline-block;padding:4px 7px;background:#294436;color:#fff0cf;font-size:7px}
+  .response-context h3{color:#1d3025;font-size:clamp(20px,5.5vw,27px);line-height:.95}
+  .response-context p,.source-question{color:#304637}
+  .page-photos .photo-card{position:relative;isolation:isolate}
+  .page-photos .photo-card span{padding:7px 6px 4px;font-weight:700;letter-spacing:.06em}
+  .page-photos .photo-card b{color:#8b3024}
+  .page-metrics .score-summary{border:0;box-shadow:5px 5px 0 #182a20aa}
+  .page-metrics .metric-row{position:relative;overflow:hidden}
+  .page-metrics .metric-row:after{content:'✦';right:5px;top:1px;color:#a8432d;opacity:.1}
+  .page-metrics .metric-title strong{color:#842e22}
+  .page-metrics .metric-track span{background:#365b42}
+  .page-metrics .score-field-notes{border-left:4px solid #a8432d;box-shadow:3px 3px 0 #26392b55}
+  .page-map .route-map-note{background:#ead7ad;border:0;border-left:4px solid #a8432d;color:#20382b}
+  .page-map .route-map-note span,.page-map .route-map-note b{color:#304637}
+  .gallery-empty,.no-data-card{background:#f5e6c4;color:#20382b;border:0;border-left:5px solid #a8432d;box-shadow:4px 4px 0 #26392b66}
+  .gallery-empty span,.no-data-card p{color:#304637}
+  .response-card{display:grid;grid-template-columns:minmax(0,1fr) 48px;grid-template-rows:auto 1fr auto;gap:0 8px;min-height:134px;padding:0 0 0 14px;border:0;background:#f3e3be;box-shadow:5px 5px 0 #20372988}
+  .response-card:nth-of-type(even){background:#d9e0c5}
+  .response-card:before{display:none}
+  .response-card:after{inset:0 0 0 auto;width:48px;height:auto;content:attr(data-record);display:flex;align-items:flex-start;justify-content:center;padding-top:47px;background:#294636;color:#efe0b8;font:900 24px/1 'Barlow Condensed','Impact',sans-serif;text-shadow:none;opacity:1}
+  .response-top{grid-column:1;align-self:start;padding:11px 0 7px;border-bottom:1px solid #667b5c;color:#294636}
+  .response-top span:first-child{padding:3px 6px;background:#a8432d;color:#fff1cf}
+  .response-card p{grid-column:1;position:relative;z-index:1;align-self:center;margin:12px 0;color:#1c3024;font-size:clamp(13px,3.5vw,15px);line-height:1.45}
+  .response-emblem{z-index:2;top:9px;right:7px;width:34px;height:40px;opacity:.9;transform:none;filter:drop-shadow(0 1px 1px #14251c)}
+  .response-credit{grid-column:1;display:flex;justify-content:space-between;align-self:end;gap:6px;padding:6px 0 8px;border-top:1px solid #819078;color:#405640;font:700 6px/1.3 'IBM Plex Mono',monospace;letter-spacing:.06em}
+  .response-credit span:last-child{color:#963b2c}
+  .photo-card{background:#22392c;border:0;padding:5px 5px 0;box-shadow:5px 5px 0 #a8432d88}
+  .photo-card:nth-of-type(even){border:0;box-shadow:5px 5px 0 #8d7042}
+  .photo-card span{color:#f9e9c6;padding:8px 7px;font-size:8px;letter-spacing:.1em}.photo-card b{color:#f5c573}
+  .photo-card img{filter:saturate(.85) contrast(1.05)}
+  .metric-row{grid-template-rows:auto 1fr auto;gap:5px;background:#e7d8b4;border-left:0;border-top:4px solid #a8432d;padding:8px 9px;box-shadow:3px 3px 0 #26392b88}
+  .metric-row:nth-child(even){background:#d0dcc1;border-top-color:#365b43}
+  .metric-title strong{font-size:clamp(24px,6vw,32px);line-height:.8}
+  .metric-row small{border-top:1px solid #79866d;padding-top:4px}
+  .score-field-notes{border-left:0;border-top:4px solid #a8432d;background:#e6d1a5}
+  .briefing-quote{background:linear-gradient(150deg,#f5e7c6,#e9d5a9);border-left:0;border-top:8px solid #a8432d;box-shadow:6px 6px 0 #20372988}
+  .briefing-mark{align-self:flex-start;padding:8px 11px;background:#294636;color:#f5dfad}
 }
 @keyframes wall-drift{to{transform:translate3d(8px,-10px,0) rotate(3deg)}}
 .photo-lightbox{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:rgba(12,20,15,.94)}
